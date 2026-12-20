@@ -6,79 +6,126 @@
 <title>Операция «Торт»</title>
 <style>
 * { box-sizing: border-box }
-body { margin: 0; min-height: 100vh; padding: 8vh 20px; background: radial-gradient(ellipse at top, #252b55, #101222 65%); color: #f9f8ff; font: 1.05rem/1.55 system-ui, sans-serif }
-main { max-width: 580px; margin: auto }
-h1 { font-size: clamp(2.6rem, 9vw, 4.5rem); line-height: 1; letter-spacing: -.06em; margin: 0 0 20px }
-h1 span { color: #e6ff87 }
-h2 { margin: 0; line-height: 1.2 }
+:root { color-scheme: dark; --accent: #ffb051; --line: #364450; --panel: #151f28; --muted: #becbd4; --text: #f5f8fa }
+body { margin: 0; min-height: 100vh; padding: 18px 14px 36px; background: radial-gradient(ellipse at top, #162635, #0b1118 65%); color: var(--text); font: 1.02rem/1.5 system-ui, sans-serif }
+main { max-width: 700px; margin: auto }
+.hero { position: relative; display: grid; align-content: end; min-height: 228px; padding: clamp(20px, 5vw, 36px); border: 1px solid var(--line); border-bottom: 3px solid var(--accent); margin-bottom: 12px; background: linear-gradient(90deg, #081019ed, #08101990 52%, #08101915), linear-gradient(0deg, #081019a0, transparent 70%), #1a2a37 url('lobby-cover.jpg') center right / cover no-repeat }
+.hero::before { position: absolute; top: 0; left: 0; width: 76px; height: 5px; background: repeating-linear-gradient(120deg, var(--accent) 0 7px, transparent 7px 12px); content: '' }
+h1 { font-size: clamp(2.6rem, 9vw, 4.65rem); line-height: .96; letter-spacing: -.055em; margin: 0; text-transform: uppercase; text-shadow: 0 2px 15px #080f17 }
+h1 span { color: var(--accent); display: block }
+body[data-stage]:not([data-stage=setup]) .hero { display: block; min-height: auto; padding: 14px 18px; background-position: right 45%; border-bottom-width: 1px }
+body[data-stage]:not([data-stage=setup]) h1 { font-size: 1.25rem; letter-spacing: .01em }
+body[data-stage]:not([data-stage=setup]) h1 span { display: inline }
+h2 { margin: 0; line-height: 1.2; font-size: clamp(1.35rem, 4.6vw, 1.75rem) }
+h3 { margin-bottom: .35rem }
 p { white-space: pre-line }
-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 24px 0 12px }
-button, input { font: inherit; border-radius: 12px; padding: 11px 12px; min-height: 46px }
-button { border: 0; cursor: pointer; color: #181d21; background: #e6ff87; font-weight: 700 }
-nav button { background: #303553; color: white; font-size: .9rem; padding-inline: 5px }
-nav button[aria-pressed=true] { background: #e6ff87; color: #171b26 }
-section { padding: clamp(18px, 5vw, 32px); background: #1b2038; border: 1px solid #444a6b; border-radius: 22px; margin-bottom: 14px }
+#stage-status { margin: 0; overflow-wrap: anywhere }
+#stage-status:focus { outline-offset: 4px }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px }
+.stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 0; margin: 0 0 15px; list-style: none }
+.stages li { padding: 10px 6px; border-top: 2px solid #495763; color: var(--muted); background: #141d25; text-align: center; font-size: .86rem; font-weight: 650 }
+.stages [aria-current=step] { border-color: var(--accent); color: var(--accent); background: #ffb05118 }
+.stages .done { border-color: #85dcb9; color: #a4eccd }
+button, input { font: inherit; border-radius: 6px; padding: 10px 12px; min-height: 48px }
+button { border: 1px solid transparent; cursor: pointer; color: #1c130a; background: var(--accent); font-weight: 750 }
+button:disabled { opacity: .48; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #a9eaff; outline-offset: 3px }
+section { padding: clamp(16px, 4vw, 28px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px }
 form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px }
 label { width: 100% }
-input { flex: 1; width: 100px; color: white; background: #111527; border: 1px solid #7d84a9 }
+input { flex: 1; width: 100px; color: white; background: #0c151d; border: 1px solid #657687 }
 details { margin-top: 12px }
-summary { cursor: pointer; color: #d3ddff }
-output { display: block; color: #e6ff87; margin-top: 10px }
+summary { cursor: pointer; color: #d3ecf8 }
+output { display: block; color: var(--accent); margin-top: 10px }
 output:empty { margin: 0 }
 [hidden] { display: none !important }
 fieldset { width: 100%; min-width: 0; border: 0; padding: 0; margin: 16px 0 }
 legend { font-weight: 700 }
-.option { display: flex; align-items: center; gap: 10px; padding: 8px 0 }
-.option input { flex: none; width: 21px; min-height: 21px; accent-color: #e6ff87 }
+.option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 0 }
+.option input { flex: none; width: 21px; min-height: 21px; accent-color: var(--accent) }
+#bonus-options .option { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin: 8px 0 }
+#bonus-options .option:has(:checked) { border-color: var(--accent); background: #ffb05116 }
 .clues { padding-left: 24px }
-.clues li { margin-bottom: 6px }
-.sequence { padding: 10px 0; font-size: 1.4rem; letter-spacing: .18em; font-weight: 700 }
-.secondary { background: #303553; color: white }
+.clues li { margin-bottom: 7px }
+.sequence { padding: 9px 0; font-size: 1.4rem; letter-spacing: .12em; font-weight: 700; margin: 0 }
+.sequence:empty { display: none }
+.secondary { background: #263441; border-color: #435564; color: white }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
-small { font-size: .9rem; color: #d3ddff }
-summary h2 { display: inline }
-#final-buttons button:disabled { opacity: .48; cursor: default }
-#stage-status:focus { outline-offset: 4px }
-.kicker { color: #e6ff87; font-size: .9rem; font-weight: 750 }
-.team-grid, .gift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 }
-.team-grid button { min-height: 64px }
-.name-grid { display: grid; gap: 10px; width: 100% }
-.name-grid input, .name-grid select { width: 100% }
-select { font: inherit; color: white; background: #111527; border: 1px solid #7d84a9; border-radius: 12px; min-height: 46px; padding: 8px }
-progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; margin: 10px 0 22px }
+small { font-size: .9rem; color: var(--muted) }
+.kicker { color: var(--accent); font-size: .92rem; font-weight: 750 }
+.team-grid, .gift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0 }
+.team-grid button { min-height: 72px; display: grid; align-content: center; text-align: left; background: #202e3a; color: var(--text); border-color: #455867 }
+.team-grid button[aria-pressed=true] { border-color: var(--accent); color: var(--accent) }
+.team-grid button small { font-size: .79rem; line-height: 1.3 }
+.team-grid button small:empty { display: none }
+.name-grid { display: grid; gap: 8px; width: 100%; min-width: 0 }
+.name-grid input, .name-grid select { width: 100%; min-width: 0 }
+.player-field { padding: 12px; border: 1px solid var(--line); border-radius: 6px }
+.player-field legend { padding: 0 4px; color: var(--accent) }
+select { font: inherit; color: white; background: #0c151d; border: 1px solid #657687; border-radius: 6px; min-height: 48px; padding: 8px }
+progress { display: block; width: 100%; height: 12px; accent-color: var(--accent); margin: 10px 0 20px }
 #answer-form fieldset { margin: 0 }
-.gift-card { overflow: hidden; background: #262c4a; border: 1px solid #59618f; border-radius: 16px; text-align: center; margin: 0 }
+#resume-team { border-left: 3px solid var(--accent); background: #202d38; padding: 12px; margin: 12px 0 }
+#resume-team p { margin: 0; overflow-wrap: anywhere }
+#memory-clock { margin: 8px 0; color: var(--muted); font-size: .9rem }
+.clock-track { height: 6px; background: #303e4b; margin-top: 6px; overflow: hidden }
+.clock-track div { height: 100%; background: var(--accent); transform-origin: left center }
+#memory-clock:not([hidden]) .clock-track div { animation: countdown 8s linear both }
+@keyframes countdown { to { transform: scaleX(0) } }
+.symbol-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 12px 0 }
+.symbol-grid button { min-width: 0; padding: 7px 4px; font-size: 1.4rem; border-color: #5b6b78; background: #263541; color: var(--text) }
+.slot-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; padding: 0; margin: 12px 0; list-style: none }
+.slot-grid li { min-height: 42px; display: grid; place-items: center; background: #0c151d; border: 1px dashed #647483; border-radius: 5px; color: var(--muted); font-size: .82rem }
+.slot-grid li.filled { border: 1px solid var(--accent); background: #ffb05113; font-size: 1.12rem }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+#gift-entry { border: 1px solid var(--line); background: var(--panel); padding: 12px 15px; margin-bottom: 12px; border-radius: 6px }
+.gift-card { overflow: hidden; background: #253440; border: 1px solid #536576; border-radius: 8px; text-align: center; margin: 0 }
 .gift-photo { aspect-ratio: 1; background: #222641 url('gift-portraits.jpg') no-repeat; background-size: 400% 200% }
 .gift-photo.extra { display: grid; place-items: center; background: radial-gradient(circle, #6644ad, #202343 75%); font-size: 4rem }
 #third-fields, #third-toggle { width: 100% }
 .gift-card figcaption { padding: 10px; overflow-wrap: anywhere }
-.gift-card strong { display: block; color: #e6ff87 }
+.gift-card strong { display: block; color: var(--accent) }
 .card-avatar { display: block; font-size: 1.8rem; line-height: 1.2; margin-bottom: 4px }
+@media (max-width: 380px) { .slot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+@media (prefers-reduced-motion: reduce) { #memory-clock:not([hidden]) .clock-track div { animation: none } }
 @media (prefers-reduced-motion: no-preference) {
   .gift-card { animation: reveal .4s ease-out both }
   .gift-card + .gift-card { animation-delay: .13s }
   @keyframes reveal { from { opacity: 0; transform: translateY(10px) } }
 }
-
-
 </style>
 </head>
-<body>
+<body data-stage="setup">
 <main>
-<h1>Операция <span>«Торт»</span></h1>
+<header class="hero"><h1>Операция <span>«Торт»</span></h1></header>
+<div class="toolbar">
 <p id="stage-status" class="kicker" tabindex="-1">Регистрация команды</p>
+<button id="change-team" class="secondary" type="button" hidden>Сменить номер команды</button>
+</div>
+<ol id="stage-track" class="stages" aria-label="Этапы квеста">
+<li id="step-pairs">Загадки</li>
+<li id="step-teams">Конкурсы</li>
+<li id="step-final">Финал</li>
+</ol>
 
 <div id="stage-setup">
 <section aria-labelledby="team-selection-title">
 <h2 id="team-selection-title">Выберите номер команды</h2>
 <div id="pair-picker" class="team-grid" role="group" aria-label="Выбор команды">
-<button type="button" aria-pressed="false">Команда 1</button>
-<button type="button" aria-pressed="false">Команда 2</button>
-<button type="button" aria-pressed="false">Команда 3</button>
-<button type="button" aria-pressed="false">Команда 4</button>
+<button type="button" aria-pressed="false" aria-label="Команда 1" aria-describedby="pair-state-1">Команда 1<small id="pair-state-1"></small></button>
+<button type="button" aria-pressed="false" aria-label="Команда 2" aria-describedby="pair-state-2">Команда 2<small id="pair-state-2"></small></button>
+<button type="button" aria-pressed="false" aria-label="Команда 3" aria-describedby="pair-state-3">Команда 3<small id="pair-state-3"></small></button>
+<button type="button" aria-pressed="false" aria-label="Команда 4" aria-describedby="pair-state-4">Команда 4<small id="pair-state-4"></small></button>
+</div>
+<div id="resume-team" hidden>
+<p id="resume-members"></p>
+<div class="actions">
+<button id="resume-game" type="button">Продолжить</button>
+<button id="edit-team" class="secondary" type="button">Изменить игроков</button>
+</div>
 </div>
 <form id="names-form" hidden>
-<div class="name-grid">
+<fieldset class="name-grid player-field"><legend>Игрок 1</legend>
 <label for="player-one">Имя первого игрока</label>
 <input id="player-one" maxlength="24" autocomplete="off" required>
 <label for="avatar-one">Аватар первого игрока</label>
@@ -90,6 +137,8 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <option value="middle">11–13 лет</option>
 <option value="senior">14–16 лет</option>
 </select>
+</fieldset>
+<fieldset class="name-grid player-field"><legend>Игрок 2</legend>
 <label for="player-two">Имя второго игрока</label>
 <input id="player-two" maxlength="24" autocomplete="off" required>
 <label for="avatar-two">Аватар второго игрока</label>
@@ -101,9 +150,9 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <option value="middle">11–13 лет</option>
 <option value="senior">14–16 лет</option>
 </select>
-</div>
+</fieldset>
 <label id="third-toggle" class="option" hidden><input id="third-player" type="checkbox"> В нашей команде три игрока</label>
-<div id="third-fields" class="name-grid" hidden>
+<fieldset id="third-fields" class="name-grid player-field" hidden><legend>Игрок 3</legend>
 <label for="player-three">Имя третьего игрока</label>
 <input id="player-three" maxlength="24" autocomplete="off">
 <label for="avatar-three">Аватар третьего игрока</label>
@@ -115,7 +164,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <option value="middle">11–13 лет</option>
 <option value="senior">14–16 лет</option>
 </select>
-</div>
+</fieldset>
 <small>Можно ввести прозвища. Имена и возрастная группа сохраняются только в этом браузере.</small>
 <button>Начать игру</button>
 <output id="names-result" aria-live="polite"></output>
@@ -142,6 +191,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 </section>
 <section>
 <h2>Код четырёх команд</h2>
+<p id="local-pair-digits" class="kicker" hidden></p>
 <form id="code-form">
 <label for="code">По одной цифре от каждой команды, с первой по четвёртую</label>
 <input id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
@@ -152,7 +202,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 </div>
 
 <div id="stage-teams" hidden>
-<p>Команды 1 и 2 образуют «Искры», команды 3 и 4 — «Кометы». Откройте конкурсы на одном телефоне от каждой сборной. При девяти игроках «Кометы» используют телефон команды 4.</p>
+<p>Команды 1 и 2 образуют «Искры», команды 3 и 4 — «Кометы». На общем телефоне сначала пройдите конкурсы за «Искры», затем выберите «Кометы».</p>
 <div class="actions" id="team-picker" role="group" aria-label="Выбор команды">
 <button type="button" aria-pressed="true">Искры</button>
 <button type="button" aria-pressed="false" class="secondary">Кометы</button>
@@ -168,7 +218,8 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <p>У вас 8 секунд, чтобы запомнить ряд значков. Каждый игрок запоминает один значок по своему номеру. Когда значки исчезнут, по очереди передайте телефон и нажмите свой значок.</p>
 <button id="show-sequence" type="button">Показать значки</button>
 <p id="sequence" class="sequence" aria-live="polite"></p>
-<div id="memory-buttons" class="actions" aria-label="Значки" hidden></div>
+<div id="memory-clock" hidden>8 секунд на запоминание<div class="clock-track" aria-hidden="true"><div></div></div></div>
+<div id="memory-buttons" class="symbol-grid" aria-label="Значки" hidden></div>
 <output id="memory-result" aria-live="polite"></output>
 
 <div class="actions"><button id="team-claim" type="button">Получить цифру команды</button></div>
@@ -190,13 +241,15 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <h2>Одна команда. Один тайник</h2>
 <p>Соберите все восемь значков в правильном порядке. Восемь игроков читают по одной улике. Если игроков девять, девятый собирает предложения и нажимает значки в согласованном порядке. Начните с известных мест, затем договоритесь, в каком порядке нажимать значки.</p>
 <ol id="clues" class="clues"></ol>
-<div id="final-buttons" class="actions" aria-label="Порядок значков"></div>
-<p id="final-order" class="sequence" aria-live="polite"></p>
+<ol id="final-slots" class="slot-grid" aria-hidden="true"></ol>
+<p id="final-order" class="sr-only" aria-live="polite"></p>
+<div id="final-buttons" class="symbol-grid" aria-label="Порядок значков"></div>
 <div class="actions">
 <button id="undo" type="button" class="secondary">Убрать последний</button>
 <button id="check-final" type="button">Проверить порядок</button>
 </div>
 <output id="final" aria-live="polite"></output>
+<div class="actions"><button id="open-earned-gifts" type="button" hidden>Открыть карточки этой команды</button></div>
 </section>
 </div>
 
@@ -216,7 +269,6 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 </form>
 <output id="gift-result" aria-live="polite"></output>
 </details>
-<div class="actions"><button id="change-team" class="secondary" type="button" hidden>Сменить номер команды</button></div>
 
 </main>
 <script>
@@ -327,9 +379,9 @@ let questionIndex = 0;
 let pairSolved = 0;
 const storagePrefix = 'birthday-quest-v4:team:';
 
-function savedTeam() {
+function savedTeam(index = pairIndex) {
   try {
-    return JSON.parse(localStorage.getItem(storagePrefix + pairIndex)) ?? {};
+    return JSON.parse(localStorage.getItem(storagePrefix + index)) ?? {};
   } catch {
     return {};
   }
@@ -346,7 +398,44 @@ let teamIndex = 0;
 let memoryTimer;
 let memoryStep = 0;
 let memoryPassed = false;
+const contestKey = 'birthday-quest:contest-progress';
+const contestProgress = teams.map((_, index) => {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(contestKey))?.[index];
+  } catch {
+    // The contest is also playable without browser storage.
+  }
+  return { throws: false, memory: false, claimed: false, ...saved };
+});
+
+function saveContests() {
+  try {
+    localStorage.setItem(contestKey, JSON.stringify(contestProgress));
+  } catch {
+    // In-memory progress remains available until the page closes.
+  }
+}
 let finalOrder = [];
+
+function updatePairBadges() {
+  const earned = [];
+  pairButtons.forEach((_, index) => {
+    const saved = savedTeam(index);
+    const total = (saved.players?.length ?? 0) * 3;
+    const solved = saved.solved ?? 0;
+    byId('pair-state-' + (index + 1)).textContent = total
+      ? (solved >= total ? 'Цифра получена' : 'Загадки ' + solved + '/' + total)
+      : '';
+    if (total && solved >= total) earned.push([index + 1, pairDigits[index]]);
+  });
+  const digits = byId('local-pair-digits');
+  digits.hidden = !earned.length;
+  digits.textContent = earned.map(([team, digit]) => 'Команда ' + team + ': ' + digit).join(' · ');
+  if (earned.length === pairDigits.length && !byId('code').value) {
+    byId('code').value = earned.map(([, digit]) => digit).join('');
+  }
+}
 
 function selectPair(index) {
   pairIndex = index;
@@ -368,8 +457,12 @@ function selectPair(index) {
   });
   showThirdFields();
   byId('names-result').textContent = '';
-  byId('names-form').hidden = false;
-  byId('player-one').focus();
+  const known = Boolean(saved.players?.length);
+  byId('names-form').hidden = known;
+  byId('resume-team').hidden = !known;
+  byId('resume-members').textContent = known ? saved.players.join(' · ') : '';
+  if (known) byId('resume-game').focus();
+  else byId('player-one').focus();
 }
 
 function showThirdFields() {
@@ -436,6 +529,15 @@ function showStage(stage, title) {
   const inGame = stage !== 'setup' && stage !== 'gifts';
   byId('gift-entry').hidden = !inGame;
   byId('change-team').hidden = stage === 'setup';
+  document.body.dataset.stage = stage;
+  const order = ['pairs', 'teams', 'final'];
+  const current = stage === 'gifts' ? order.length : order.indexOf(stage);
+  for (const [index, name] of order.entries()) {
+    const step = byId('step-' + name);
+    step.classList.toggle('done', index < current);
+    if (index === current) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+  }
   byId('stage-status').textContent = title;
   byId('stage-status').focus();
 }
@@ -445,6 +547,7 @@ function resetMemory() {
   memoryStep = 0;
   memoryPassed = false;
   byId('sequence').textContent = '';
+  byId('memory-clock').hidden = true;
   byId('memory-buttons').hidden = true;
   byId('show-sequence').disabled = false;
   byId('memory-result').textContent = '';
@@ -459,9 +562,22 @@ function selectTeam(index) {
   });
   byId('team-name').textContent = teams[index].name;
   byId('fifth-toggle').hidden = index !== 1;
-  byId('fifth-player').checked = index === 1 && players.length === 3;
-  byId('throws').checked = false;
+  const saved = contestProgress[index];
+  const fifth = index === 1 && (players.length === 3 || saved.fifth === true);
+  byId('fifth-player').checked = fifth;
+  if (index === 1 && saved.fifth !== fifth) {
+    Object.assign(saved, { fifth, throws: false, memory: false, claimed: false });
+    if (fifth) byId('team-code').value = '';
+    saveContests();
+  }
   resetMemory();
+  byId('throws').checked = saved.throws;
+  memoryPassed = saved.memory;
+  if (saved.memory) {
+    byId('show-sequence').disabled = true;
+    byId('memory-result').textContent = 'Эстафета памяти пройдена.';
+  }
+  if (saved.claimed) showContestDigit();
 }
 
 function symbolButton(symbol, onClick) {
@@ -474,6 +590,14 @@ function symbolButton(symbol, onClick) {
 }
 
 function renderFinal() {
+  byId('final-slots').replaceChildren(...solution.map((_, index) => {
+    const slot = document.createElement('li');
+    const chosen = finalOrder[index];
+    slot.textContent = chosen ? symbols[chosen][0] : String(index + 1);
+    if (chosen) slot.className = 'filled';
+    return slot;
+  }));
+  byId('open-earned-gifts').hidden = true;
   byId('final-order').textContent = finalOrder.length
     ? finalOrder.map(symbol => symbols[symbol][0]).join(' ')
     : 'Выберите первый значок';
@@ -487,7 +611,28 @@ pairButtons.forEach((button, index) => button.addEventListener('click', () => se
 teamButtons.forEach((button, index) => button.addEventListener('click', () => selectTeam(index)));
 
 byId('third-player').addEventListener('change', showThirdFields);
-byId('fifth-player').addEventListener('change', resetMemory);
+byId('fifth-player').addEventListener('change', () => {
+  Object.assign(contestProgress[teamIndex], {
+    throws: false,
+    memory: false,
+    claimed: false,
+    fifth: byId('fifth-player').checked,
+  });
+  byId('throws').checked = false;
+  saveContests();
+  byId('team-code').value = '';
+  resetMemory();
+});
+
+byId('resume-game').addEventListener('click', () => {
+  byId('names-form').hidden = false;
+  byId('names-form').requestSubmit();
+});
+byId('edit-team').addEventListener('click', () => {
+  byId('resume-team').hidden = true;
+  byId('names-form').hidden = false;
+  byId('player-one').focus();
+});
 
 byId('names-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -500,7 +645,7 @@ byId('names-form').addEventListener('submit', event => {
   const selectedAges = [byId('age-one').value, byId('age-two').value];
   if (names.length === 3) selectedAges.push(byId('age-three').value);
   if (selectedAges.some(age => !Object.hasOwn(tasksByAge, age))) {
-    byId('names-result').textContent = 'Выберите возраст для обоих игроков.';
+    byId('names-result').textContent = 'Выберите возраст каждого игрока.';
     return;
   }
   const saved = savedTeam();
@@ -512,12 +657,15 @@ byId('names-form').addEventListener('submit', event => {
     ? saved.solved ?? 0 : 0;
   questionIndex = pairSolved;
   saveTeam();
+  updatePairBadges();
   renderQuestion();
   showStage('pairs', 'Этап 1 из 3 · Команда ' + (pairIndex + 1));
 });
 byId('change-team').addEventListener('click', () => {
   resetMemory();
   byId('names-form').hidden = true;
+  byId('resume-team').hidden = true;
+  byId('gift-entry').open = false;
   byId('gift-form').reset();
   byId('gift-result').textContent = '';
   pairButtons.forEach(button => button.setAttribute('aria-pressed', false));
@@ -539,6 +687,7 @@ byId('answer-form').addEventListener('submit', event => {
   }
   pairSolved = questionIndex + 1;
   saveTeam();
+  updatePairBadges();
   byId('pair-progress').value = pairSolved;
   byId('result').textContent = 'Верно!';
   byId('help').hidden = true;
@@ -572,9 +721,11 @@ function activeMemory() {
 byId('show-sequence').addEventListener('click', () => {
   resetMemory();
   byId('show-sequence').disabled = true;
+  byId('memory-clock').hidden = false;
   byId('sequence').textContent = activeMemory().map(symbol => symbols[symbol][0]).join(' ');
   memoryTimer = setTimeout(() => {
     byId('sequence').textContent = '';
+    byId('memory-clock').hidden = true;
     byId('memory-buttons').hidden = false;
     byId('memory-result').textContent = 'Игрок 1, нажми свой значок.';
   }, 8000);
@@ -589,6 +740,8 @@ function recordMemory(symbol) {
   memoryStep += 1;
   if (memoryStep === activeMemory().length) {
     memoryPassed = true;
+    contestProgress[teamIndex].memory = true;
+    saveContests();
     byId('memory-buttons').hidden = true;
     byId('memory-result').textContent = 'Все значки на своих местах!';
   } else {
@@ -599,10 +752,33 @@ function recordMemory(symbol) {
 byId('memory-buttons').replaceChildren(...['star', 'moon', 'key', 'bolt', 'heart'].map(
   symbol => symbolButton(symbol, recordMemory)
 ));
+function showContestDigit() {
+  byId('team-result').textContent = 'Ваша цифра — ' + teams[teamIndex].digit + '. Сообщите её другой команде.';
+  if (contestProgress.every(team => team.claimed) && !byId('team-code').value) {
+    byId('team-code').value = teams.map(team => team.digit).join('');
+  }
+}
+
+byId('throws').addEventListener('change', () => {
+  const progress = contestProgress[teamIndex];
+  progress.throws = byId('throws').checked;
+  if (!progress.throws) {
+    progress.claimed = false;
+    byId('team-code').value = '';
+    byId('team-result').textContent = '';
+  }
+  saveContests();
+});
 byId('team-claim').addEventListener('click', () => {
-  byId('team-result').textContent = byId('throws').checked && memoryPassed
-    ? 'Ваша цифра — ' + teams[teamIndex].digit + '. Сообщите её другой команде.'
-    : 'Сначала закончите оба конкурса.';
+  const progress = contestProgress[teamIndex];
+  progress.throws = byId('throws').checked;
+  if (progress.throws && memoryPassed) {
+    progress.claimed = true;
+    saveContests();
+    showContestDigit();
+  } else {
+    byId('team-result').textContent = 'Сначала закончите оба конкурса.';
+  }
 });
 byId('team-code-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -634,9 +810,16 @@ byId('check-final').addEventListener('click', () => {
     byId('final').textContent = 'Выберите все восемь значков.';
     return;
   }
-  byId('final').textContent = finalOrder.every((symbol, index) => symbol === solution[index])
+  const solved = finalOrder.every((symbol, index) => symbol === solution[index]);
+  byId('open-earned-gifts').hidden = !solved;
+  byId('final').textContent = solved
     ? 'Тайник открыт! Назовите код подарков ' + giftCode + '. Каждая команда вводит его на своём телефоне в разделе «Подарки после финала».'
     : 'Порядок пока не сходится. Прочитайте улики ещё раз. Можно убрать значки с конца.';
+});
+
+byId('open-earned-gifts').addEventListener('click', () => {
+  byId('gift-code').value = giftCode;
+  byId('gift-form').requestSubmit();
 });
 
 byId('gift-form').addEventListener('submit', event => {
@@ -681,6 +864,7 @@ for (const slot of playerSlots) {
 }
 selectTeam(0);
 renderFinal();
+updatePairBadges();
 </script>
 </body>
 </html>
