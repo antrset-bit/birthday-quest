@@ -27,7 +27,16 @@ summary h2 { display: inline }
 .kicker { color: #e6ff87; font-size: .9rem; font-weight: 750 }
 select { font: inherit; color: white; background: #111527; border: 1px solid #7d84a9; border-radius: 12px; min-height: 46px; padding: 8px }
 #host-photo { display: block; width: 100%; max-height: 70vh; object-fit: contain; margin-top: 16px; border-radius: 14px; background: #111527 }
-#hide-photo { margin-top: 12px }
+#hide-photo, #mark-found { margin-top: 12px }
+.secondary { background: #303553; color: white }
+button:disabled { opacity: .5; cursor: default }
+.gift-progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin: 14px 0 }
+.gift-progress button { font-size: .9rem; padding: 8px }
+#super-final h2:focus, #round-message:focus { outline-offset: 4px }
+#champion { border: 1px solid #e6ff87; border-radius: 16px; padding: 16px; margin-top: 16px }
+#champion-title { color: #e6ff87; overflow-wrap: anywhere }
+#round-action { min-height: 54px }
+#round-message { min-height: 3em }
 a { color: #e6ff87 }
 li { margin-block: 8px }
 #photo-files { width: 100%; max-width: 100%; padding-inline: 8px }
@@ -51,13 +60,13 @@ li { margin-block: 8px }
 <li>Четыре стартовые команды решают задачи, затем собирают код <strong>4367</strong>.</li>
 <li>Команды 1 и 2 объединяются в «Искры», команды 3 и 4 — в «Кометы». После двух конкурсов они собирают код <strong>29</strong>.</li>
 <li>Все вместе решают финальную загадку. Код подарков — <strong>5814</strong>. Гости вводят его на своих телефонах и показывают вам номера именных карточек.</li>
-<li>Введите финальный код ниже и показывайте каждому его фотографию по номеру карточки. Скрывайте снимок перед следующим участником.</li>
+<li>Введите финальный код ниже и показывайте каждому его фотографию по номеру карточки. Когда участник вернётся с подарком, отметьте его номер. После всех находок можно провести суперфинал за отдельный приз.</li>
 </ol>
 </details>
 </section>
 <section>
 <h2>Фотографии тайников</h2>
-<p>Укажите число участников и выберите ровно столько фотографий, сколько гостей. Одна фотография соответствует одному подарку. Сайт перемешает и сохранит снимки в этом браузере. При повторном сохранении распределение изменится.</p>
+<p>Укажите число участников и выберите ровно столько фотографий, сколько гостей. Одна фотография соответствует одному подарку. Сайт перемешает и сохранит снимки в этом браузере. Сохранение нового набора перемешает фотографии заново и обнулит отметки и результаты суперфинала.</p>
 <form id="photo-form">
 <label for="host-count">Сколько участников?</label>
 <select id="host-count" required><option>8</option><option>9</option></select>
@@ -86,6 +95,35 @@ li { margin-block: 8px }
 </form>
 <img id="host-photo" alt="Место, где спрятан подарок" hidden>
 <button id="hide-photo" class="secondary" type="button" hidden>Скрыть фотографию</button>
+<button id="mark-found" type="button" hidden>Подарок найден</button>
+<div id="gift-tracker" hidden>
+<h3>Найденные подарки</h3>
+<p>Когда гость вернётся, нажмите на его номер. Повторное нажатие отменяет отметку.</p>
+<output id="found-count" aria-live="polite"></output>
+<div id="found-buttons" class="gift-progress" role="group" aria-label="Отметки о подарках"></div>
+<output id="progress-error" aria-live="polite"></output>
+</div>
+</section>
+<section id="super-final" hidden>
+<h2>Суперфинал · «Ровно 10 секунд»</h2>
+<p>Приготовьте один дополнительный приз. Передавайте телефон по очереди. Игрок нажимает «Старт», мысленно считает десять секунд и нажимает «Стоп». Ближайший к десяти секундам получает суперприз.</p>
+<p id="round-message" aria-live="polite"></p>
+<button id="round-action" type="button"></button>
+<output id="super-error" aria-live="polite"></output>
+<details id="score-details" hidden>
+<summary>Результаты попыток</summary>
+<ol id="round-scores"></ol>
+</details>
+<div id="champion" hidden>
+<p class="kicker">Суперфиналист</p>
+<h3 id="champion-title"></h3>
+<p id="champion-result"></p>
+<form id="champion-form">
+<label for="champion-name">Имя с карточки победителя</label>
+<input id="champion-name" maxlength="24" autocomplete="off" required>
+<button>Подписать результат</button>
+</form>
+</div>
 </section>
 </main>
 <script>
@@ -94,6 +132,14 @@ const byId = id => document.getElementById(id);
 let photoDatabase;
 let hostPhotos = [];
 let shownPhotoUrl;
+let shownGift = 0;
+let ready = false;
+let busy = false;
+let unlocked = false;
+let startedAt = null;
+const targetTime = 10000;
+const emptyProgress = () => ({ found: [], times: {}, contenders: null, championName: '' });
+let progress = emptyProgress();
 
 function openPhotoDatabase() {
   photoDatabase ??= new Promise((resolve, reject) => {
@@ -105,14 +151,15 @@ function openPhotoDatabase() {
   return photoDatabase;
 }
 
-async function photoRecord(mode, photos) {
+async function photoRecord(mode, key, value) {
   const database = await openPhotoDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction('photos', mode);
     const store = transaction.objectStore('photos');
     const request = mode === 'readwrite'
-      ? store.put(photos, 'assignment')
-      : store.get('assignment');
+      ? store.put(value, key)
+      : store.get(key);
+    if (mode === 'readwrite' && key === 'assignment') store.put(emptyProgress(), 'progress');
     transaction.oncomplete = () => resolve(request.result);
     transaction.onabort = () => reject(transaction.error ?? request.error);
   });
@@ -131,6 +178,8 @@ function hideHostPhoto() {
   byId('host-photo').hidden = true;
   byId('host-photo').removeAttribute('src');
   byId('hide-photo').hidden = true;
+  byId('mark-found').hidden = true;
+  shownGift = 0;
   if (shownPhotoUrl) {
     URL.revokeObjectURL(shownPhotoUrl);
     shownPhotoUrl = undefined;
@@ -143,18 +192,26 @@ function validPhotoCount(count) {
 
 async function loadPhotos() {
   try {
-    hostPhotos = await photoRecord('readonly') ?? [];
+    const [photos, savedProgress] = await Promise.all([
+      photoRecord('readonly', 'assignment'),
+      photoRecord('readonly', 'progress'),
+    ]);
+    hostPhotos = photos ?? [];
+    progress = savedProgress ?? emptyProgress();
     if (validPhotoCount(hostPhotos.length)) {
       byId('host-count').value = String(hostPhotos.length);
       byId('photo-status').textContent = 'Сохранено тайников на этом устройстве: ' + hostPhotos.length + '.';
     }
   } catch {
     byId('photo-status').textContent = 'В этом браузере недоступно локальное хранилище фотографий.';
+  } finally {
+    ready = true;
   }
 }
 
 byId('photo-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (!ready || busy || startedAt !== null) return;
   const files = [...byId('photo-files').files];
   const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
   const count = Number(byId('host-count').value);
@@ -164,10 +221,14 @@ byId('photo-form').addEventListener('submit', async event => {
   }
   const button = event.currentTarget.querySelector('button');
   button.disabled = true;
+  busy = true;
   try {
     const images = shuffledImages(files);
-    await photoRecord('readwrite', images);
+    await photoRecord('readwrite', 'assignment', images);
     hostPhotos = images;
+    progress = emptyProgress();
+    unlocked = false;
+    renderTracker();
     hideHostPhoto();
     byId('reveal-form').hidden = true;
     byId('host-unlock-form').reset();
@@ -176,12 +237,14 @@ byId('photo-form').addEventListener('submit', async event => {
   } catch {
     byId('photo-status').textContent = 'Не удалось сохранить снимки. Попробуйте выбрать уменьшенные фотографии.';
   } finally {
+    busy = false;
     button.disabled = false;
   }
 });
 
 byId('host-unlock-form').addEventListener('submit', event => {
   event.preventDefault();
+  if (!ready || busy) return;
   if (!validPhotoCount(hostPhotos.length) || hostPhotos.length !== Number(byId('host-count').value)) {
     byId('host-status').textContent = 'Сначала сохраните столько снимков, сколько указано участников.';
     return;
@@ -192,7 +255,9 @@ byId('host-unlock-form').addEventListener('submit', event => {
   }
   byId('gift-nine').hidden = hostPhotos.length !== 9;
   byId('gift-nine').disabled = hostPhotos.length !== 9;
+  unlocked = true;
   byId('reveal-form').hidden = false;
+  renderTracker();
   byId('host-status').textContent = 'Можно показывать тайники по одному.';
 });
 
@@ -200,15 +265,157 @@ byId('reveal-form').addEventListener('submit', event => {
   event.preventDefault();
   const number = Number(byId('gift-number').value);
   const photo = hostPhotos[number - 1];
-  if (!photo || byId('reveal-form').hidden) return;
+  if (!photo || !unlocked || busy || startedAt !== null) return;
+  if (progress.found.includes(number)) {
+    hideHostPhoto();
+    byId('host-status').textContent = 'Подарок № ' + number + ' уже отмечен. Отмените отметку, чтобы снова открыть фото.';
+    return;
+  }
   hideHostPhoto();
+  shownGift = number;
   shownPhotoUrl = URL.createObjectURL(photo);
+  byId('host-status').textContent = 'Тайник подарка № ' + number + '.';
   byId('host-photo').src = shownPhotoUrl;
   byId('host-photo').alt = 'Тайник подарка № ' + number;
   byId('host-photo').hidden = false;
   byId('hide-photo').hidden = false;
+  byId('mark-found').hidden = false;
 });
 byId('hide-photo').addEventListener('click', hideHostPhoto);
+byId('mark-found').addEventListener('click', () => toggleFound(shownGift));
+
+async function saveProgress(next, errorId) {
+  busy = true;
+  byId(errorId).textContent = '';
+  try {
+    await photoRecord('readwrite', 'progress', next);
+    progress = next;
+    return true;
+  } catch {
+    byId(errorId).textContent = 'Не удалось сохранить изменение. Попробуйте ещё раз.';
+    return false;
+  } finally {
+    busy = false;
+  }
+}
+
+function giftNumbers() {
+  return Array.from({ length: hostPhotos.length }, (_, index) => index + 1);
+}
+
+function renderTracker() {
+  byId('gift-tracker').hidden = !unlocked;
+  byId('super-final').hidden = !unlocked || progress.found.length !== hostPhotos.length;
+  if (!unlocked) return;
+
+  byId('found-count').textContent = 'Найдено ' + progress.found.length + ' из ' + hostPhotos.length;
+  byId('found-buttons').replaceChildren(...giftNumbers().map(number => {
+    const found = progress.found.includes(number);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = found ? '' : 'secondary';
+    button.textContent = '№ ' + number + (found ? ' · найден' : ' · в поиске');
+    button.setAttribute('aria-pressed', found);
+    button.disabled = startedAt !== null;
+    button.addEventListener('click', () => toggleFound(number));
+    return button;
+  }));
+  if (!byId('super-final').hidden) renderSuperFinal();
+}
+
+async function toggleFound(number) {
+  if (!unlocked || busy || startedAt !== null || !hostPhotos[number - 1]) return;
+  const found = progress.found.includes(number)
+    ? progress.found.filter(gift => gift !== number)
+    : [...progress.found, number];
+  if (await saveProgress({ ...progress, found }, 'progress-error')) {
+    if (shownGift === number) hideHostPhoto();
+    byId('host-status').textContent = found.includes(number)
+      ? 'Подарок № ' + number + ' найден.' : 'Подарок № ' + number + ' снова в поиске.';
+    renderTracker();
+  }
+}
+
+function roundState() {
+  const numbers = progress.contenders ?? giftNumbers();
+  const next = numbers.find(number => !Object.hasOwn(progress.times, number));
+  if (next !== undefined) return { next };
+  const error = number => Math.abs(progress.times[number] - targetTime);
+  const best = Math.min(...numbers.map(error));
+  return { tied: numbers.filter(number => error(number) === best), best };
+}
+
+function seconds(milliseconds) {
+  return (milliseconds / 1000).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderSuperFinal() {
+  const state = roundState();
+  const action = byId('round-action');
+  const message = byId('round-message');
+  const complete = state.next === undefined;
+  const winner = complete && state.tied.length === 1 ? state.tied[0] : null;
+  byId('champion').hidden = winner === null;
+  byId('score-details').hidden = !complete;
+  action.hidden = winner !== null;
+  if (winner !== null) {
+    message.textContent = 'Все попытки завершены. Пора вручать суперприз!';
+    byId('champion-title').textContent = progress.championName || 'Участник с подарком № ' + winner;
+    byId('champion-result').textContent = seconds(progress.times[winner]) + ' с. До цели — ' + seconds(state.best) + ' с.';
+    byId('champion-name').value = progress.championName;
+  } else if (complete) {
+    message.textContent = 'Ничья между участниками № ' + state.tied.join(', № ') + '. Проведите ещё один раунд для них.';
+    action.textContent = 'Переиграть ничью';
+  } else {
+    message.textContent = startedAt === null
+      ? 'Ход участника с подарком № ' + state.next + '.'
+      : 'Мысленно отсчитай десять секунд и нажми «Стоп».';
+    action.textContent = startedAt === null ? 'Старт' : 'Стоп';
+  }
+  if (complete) {
+    byId('round-scores').replaceChildren(...giftNumbers().map(number => {
+      const row = document.createElement('li');
+      const round = progress.contenders
+        ? (progress.contenders.includes(number) ? ' · переигровка' : ' · предыдущий раунд')
+        : '';
+      row.textContent = '№ ' + number + ' · ' + seconds(progress.times[number]) + ' с' + round;
+      return row;
+    }));
+  }
+}
+
+byId('round-action').addEventListener('click', async () => {
+  if (busy || byId('super-final').hidden) return;
+  const state = roundState();
+  if (state.next !== undefined) {
+    if (startedAt === null) {
+      startedAt = performance.now();
+      renderTracker();
+      return;
+    }
+    const elapsed = Math.round((performance.now() - startedAt) / 10) * 10;
+    startedAt = null;
+    await saveProgress({
+      ...progress,
+      times: { ...progress.times, [state.next]: elapsed },
+    }, 'super-error');
+  } else if (state.tied.length > 1) {
+    const times = { ...progress.times };
+    for (const number of state.tied) delete times[number];
+    await saveProgress({ ...progress, times, contenders: state.tied, championName: '' }, 'super-error');
+  }
+  renderTracker();
+});
+
+byId('champion-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || byId('champion').hidden || byId('super-final').hidden) return;
+  const name = byId('champion-name').value.trim();
+  if (!name) return;
+  await saveProgress({ ...progress, championName: name }, 'super-error');
+  renderTracker();
+});
+
 loadPhotos();
 </script>
 </body>
