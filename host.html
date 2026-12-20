@@ -534,6 +534,7 @@ async function resetHost(full) {
           localStorage.removeItem('birthday-quest-v4:team:' + index);
         }
         localStorage.removeItem('birthday-quest:contest-progress');
+        localStorage.removeItem('birthday-quest:sound');
       } catch {
         byId('reset-status').textContent = 'Фотографии и результаты удалены. Очистить гостевой прогресс браузер не разрешил.';
       }
