@@ -45,10 +45,6 @@ summary h2 { display: inline }
 .name-grid { display: grid; gap: 10px; width: 100% }
 .name-grid input, .name-grid select { width: 100% }
 select { font: inherit; color: white; background: #111527; border: 1px solid #7d84a9; border-radius: 12px; min-height: 46px; padding: 8px }
-#host-photo { display: block; width: 100%; max-height: 70vh; object-fit: contain; margin-top: 16px; border-radius: 14px; background: #111527 }
-#hide-photo { margin-top: 12px }
-#host-panel { margin-top: 18px }
-#photo-files { width: 100% }
 progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; margin: 10px 0 22px }
 #answer-form fieldset { margin: 0 }
 .gift-card { overflow: hidden; background: #262c4a; border: 1px solid #59618f; border-radius: 16px; text-align: center; margin: 0 }
@@ -216,40 +212,6 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 </details>
 <div class="actions"><button id="change-team" class="secondary" type="button" hidden>Сменить номер команды</button></div>
 
-<details>
-<summary>Подготовка для ведущего</summary>
-<p>Спрячьте по одному подарку на участника и сфотографируйте каждое место. Загрузите столько снимков, сколько игроков, в разделе «Для ведущего» на телефоне, с которого будете показывать тайники. Сайт сам перемешает фотографии. Номер на карточке игрока укажет на один из тайников. Для баскетбола приготовьте две миски и по бумажному шарику на команду. При одной миске команды бросают по очереди. Назначьте командам номера от 1 до 4. При девяти участниках соберите три пары и одну тройку. Весь квест занимает примерно 40–50 минут.</p>
-<p>Игроки передают цифры друг другу вслух. На каждом этапе вводите общий код на тех телефонах, на которых будете играть дальше. Финал проведите на одном телефоне. После решения каждая стартовая команда вводит код подарков и показывает вам именные карточки.</p>
-</details>
-<details id="host-panel">
-<summary>Для ведущего · фотографии тайников</summary>
-<p>Укажите число участников и выберите ровно столько фотографий, сколько гостей. Одна фотография соответствует одному подарку. Сайт перемешает и сохранит снимки в этом браузере. При повторном сохранении распределение изменится.</p>
-<form id="photo-form">
-<label for="host-count">Сколько участников?</label>
-<select id="host-count" required><option>8</option><option>9</option></select>
-<label for="photo-files">Снимки тайников в формате JPEG, PNG или WebP</label>
-<input type="file" id="photo-files" accept="image/jpeg,image/png,image/webp" multiple required>
-<button>Сохранить и перемешать</button>
-</form>
-<output id="photo-status" aria-live="polite"></output>
-<form id="host-unlock-form">
-<label for="host-code">После финала введите код подарков</label>
-<input id="host-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
-<button>Разрешить показ тайников</button>
-</form>
-<output id="host-status" aria-live="polite"></output>
-<form id="reveal-form" hidden>
-<label for="gift-number">Номер подарка с именной карточки игрока</label>
-<select id="gift-number" required>
-<option value="">Выберите номер</option>
-<option>1</option><option>2</option><option>3</option><option>4</option>
-<option>5</option><option>6</option><option>7</option><option>8</option><option id="gift-nine" hidden disabled>9</option>
-</select>
-<button>Показать место</button>
-</form>
-<img id="host-photo" alt="Место, где спрятан подарок" hidden>
-<button id="hide-photo" class="secondary" type="button" hidden>Скрыть фотографию</button>
-</details>
 </main>
 <script>
 const pairDigits = ['4', '3', '6', '7'];
@@ -660,131 +622,8 @@ byId('gift-form').addEventListener('submit', event => {
   showStage('gifts', 'Финал · Подарки');
 });
 
-let photoDatabase;
-let hostPhotos = [];
-let shownPhotoUrl;
-
-function openPhotoDatabase() {
-  photoDatabase ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open('birthday-quest-host', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('photos');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  return photoDatabase;
-}
-
-async function photoRecord(mode, photos) {
-  const database = await openPhotoDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction('photos', mode);
-    const store = transaction.objectStore('photos');
-    const request = mode === 'readwrite'
-      ? store.put(photos, 'assignment')
-      : store.get('assignment');
-    transaction.oncomplete = () => resolve(request.result);
-    transaction.onabort = () => reject(transaction.error ?? request.error);
-  });
-}
-
-function shuffledImages(files, random = Math.random) {
-  const images = [...files];
-  for (let index = images.length - 1; index > 0; index -= 1) {
-    const partner = Math.floor(random() * (index + 1));
-    [images[index], images[partner]] = [images[partner], images[index]];
-  }
-  return images;
-}
-
-function hideHostPhoto() {
-  byId('host-photo').hidden = true;
-  byId('host-photo').removeAttribute('src');
-  byId('hide-photo').hidden = true;
-  if (shownPhotoUrl) {
-    URL.revokeObjectURL(shownPhotoUrl);
-    shownPhotoUrl = undefined;
-  }
-}
-
-function validPhotoCount(count) {
-  return count === 8 || count === 9;
-}
-
-async function loadPhotos() {
-  try {
-    hostPhotos = await photoRecord('readonly') ?? [];
-    if (validPhotoCount(hostPhotos.length)) {
-      byId('host-count').value = String(hostPhotos.length);
-      byId('photo-status').textContent = 'Сохранено тайников на этом устройстве: ' + hostPhotos.length + '.';
-    }
-  } catch {
-    byId('photo-status').textContent = 'В этом браузере недоступно локальное хранилище фотографий.';
-  }
-}
-
-byId('photo-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const files = [...byId('photo-files').files];
-  const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  const count = Number(byId('host-count').value);
-  if (!validPhotoCount(count) || files.length !== count || files.some(file => !imageTypes.includes(file.type) || file.size === 0)) {
-    byId('photo-status').textContent = 'Выберите ровно ' + count + ' фотографий JPEG, PNG или WebP, по одной на участника.';
-    return;
-  }
-  const button = event.currentTarget.querySelector('button');
-  button.disabled = true;
-  try {
-    const images = shuffledImages(files);
-    await photoRecord('readwrite', images);
-    hostPhotos = images;
-    hideHostPhoto();
-    byId('reveal-form').hidden = true;
-    byId('host-unlock-form').reset();
-    byId('host-status').textContent = '';
-    byId('photo-status').textContent = 'Снимки перемешаны и сохранены: ' + images.length + '. По одному тайнику на игрока.';
-  } catch {
-    byId('photo-status').textContent = 'Не удалось сохранить снимки. Попробуйте выбрать уменьшенные фотографии.';
-  } finally {
-    button.disabled = false;
-  }
-});
-
-byId('host-unlock-form').addEventListener('submit', event => {
-  event.preventDefault();
-  if (!validPhotoCount(hostPhotos.length) || hostPhotos.length !== Number(byId('host-count').value)) {
-    byId('host-status').textContent = 'Сначала сохраните столько снимков, сколько указано участников.';
-    return;
-  }
-  if (byId('host-code').value !== giftCode) {
-    byId('host-status').textContent = 'Проверьте код, полученный в финале.';
-    return;
-  }
-  byId('gift-nine').hidden = hostPhotos.length !== 9;
-  byId('gift-nine').disabled = hostPhotos.length !== 9;
-  byId('reveal-form').hidden = false;
-  byId('host-status').textContent = 'Можно показывать тайники по одному.';
-});
-
-byId('reveal-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const number = Number(byId('gift-number').value);
-  const photo = hostPhotos[number - 1];
-  if (!photo || byId('reveal-form').hidden) return;
-  hideHostPhoto();
-  shownPhotoUrl = URL.createObjectURL(photo);
-  byId('host-photo').src = shownPhotoUrl;
-  byId('host-photo').alt = 'Тайник подарка № ' + number;
-  byId('host-photo').hidden = false;
-  byId('hide-photo').hidden = false;
-});
-byId('hide-photo').addEventListener('click', hideHostPhoto);
-byId('host-panel').addEventListener('toggle', () => {
-  if (!byId('host-panel').open) hideHostPhoto();
-});
-
 selectTeam(0);
 renderFinal();
-loadPhotos();
 </script>
 </body>
 </html>
