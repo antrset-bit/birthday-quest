@@ -53,6 +53,8 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 #answer-form fieldset { margin: 0 }
 .gift-card { overflow: hidden; background: #262c4a; border: 1px solid #59618f; border-radius: 16px; text-align: center; margin: 0 }
 .gift-photo { aspect-ratio: 1; background: #222641 url('gift-portraits.jpg') no-repeat; background-size: 400% 200% }
+.gift-photo.extra { display: grid; place-items: center; background: radial-gradient(circle, #6644ad, #202343 75%); font-size: 4rem }
+#third-fields, #third-toggle { width: 100% }
 .gift-card figcaption { padding: 10px; overflow-wrap: anywhere }
 .gift-card strong { display: block; color: #e6ff87 }
 @media (prefers-reduced-motion: no-preference) {
@@ -72,7 +74,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <div id="stage-setup">
 <section aria-labelledby="team-selection-title">
 <h2 id="team-selection-title">Выберите номер команды</h2>
-<p>Ведущий назначит каждой паре свой номер. Откройте игру на одном телефоне на двоих.</p>
+<p>Ведущий назначит каждой команде свой номер. Откройте игру на одном телефоне на команду. Если игроков девять, в команде 4 будет трое.</p>
 <div id="pair-picker" class="team-grid" role="group" aria-label="Выбор команды">
 <button type="button" aria-pressed="false">Команда 1</button>
 <button type="button" aria-pressed="false">Команда 2</button>
@@ -94,6 +96,18 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <input id="player-two" maxlength="24" autocomplete="off" required>
 <label for="age-two">Возраст второго игрока</label>
 <select id="age-two" required>
+<option value="">Выберите возраст</option>
+<option value="junior">8–10 лет</option>
+<option value="middle">11–13 лет</option>
+<option value="senior">14–16 лет</option>
+</select>
+</div>
+<label id="third-toggle" class="option" hidden><input id="third-player" type="checkbox"> В нашей команде три игрока</label>
+<div id="third-fields" class="name-grid" hidden>
+<label for="player-three">Имя третьего игрока</label>
+<input id="player-three" maxlength="24" autocomplete="off">
+<label for="age-three">Возраст третьего игрока</label>
+<select id="age-three">
 <option value="">Выберите возраст</option>
 <option value="junior">8–10 лет</option>
 <option value="middle">11–13 лет</option>
@@ -136,19 +150,20 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 </div>
 
 <div id="stage-teams" hidden>
-<p>Команды 1 и 2 образуют команду «Искры», команды 3 и 4 — команду «Кометы». Каждая команда открывает свои конкурсы на одном телефоне.</p>
+<p>Команды 1 и 2 образуют «Искры», команды 3 и 4 — «Кометы». Откройте конкурсы на одном телефоне от каждой сборной. При девяти игроках «Кометы» используют телефон команды 4.</p>
 <div class="actions" id="team-picker" role="group" aria-label="Выбор команды">
 <button type="button" aria-pressed="true">Искры</button>
 <button type="button" aria-pressed="false" class="secondary">Кометы</button>
 </div>
 <section aria-labelledby="team-name">
 <h2 id="team-name"></h2>
+<label id="fifth-toggle" class="option" hidden><input id="fifth-player" type="checkbox"> В «Кометах» пять игроков</label>
 <h3>Бумажный баскетбол</h3>
-<p>Каждый из четырёх игроков делает два броска бумажным шариком в миску. Наберите вместе четыре попадания. Если нужно, подойдите ближе и повторите круг.</p>
-<label class="option"><input id="throws" type="checkbox"> Все сделали броски, четыре попадания набраны</label>
+<p>Каждый игрок делает два броска бумажным шариком в миску. Цель — по одному попаданию на игрока: четыре на четверых или пять на пятерых. Если нужно, подойдите ближе и повторите круг.</p>
+<label class="option"><input id="throws" type="checkbox"> Все сделали броски и набрали общее число попаданий</label>
 
 <h3>Эстафета памяти</h3>
-<p>У вас 8 секунд, чтобы запомнить четыре значка. Каждый игрок запоминает один значок по своему номеру от 1 до 4. Когда значки исчезнут, по очереди передайте телефон и нажмите свой значок.</p>
+<p>У вас 8 секунд, чтобы запомнить ряд значков. Каждый игрок запоминает один значок по своему номеру. Когда значки исчезнут, по очереди передайте телефон и нажмите свой значок.</p>
 <button id="show-sequence" type="button">Показать значки</button>
 <p id="sequence" class="sequence" aria-live="polite"></p>
 <div id="memory-buttons" class="actions" aria-label="Значки" hidden></div>
@@ -171,7 +186,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <div id="stage-final" hidden>
 <section>
 <h2>Одна команда. Один тайник</h2>
-<p>Соберите все восемь значков в правильном порядке. Каждый игрок берёт одну улику и читает её вслух. Начните с известных мест, затем договоритесь, в каком порядке нажимать значки.</p>
+<p>Соберите все восемь значков в правильном порядке. Восемь игроков читают по одной улике. Если игроков девять, девятый собирает предложения и нажимает значки в согласованном порядке. Начните с известных мест, затем договоритесь, в каком порядке нажимать значки.</p>
 <ol id="clues" class="clues"></ol>
 <div id="final-buttons" class="actions" aria-label="Порядок значков"></div>
 <p id="final-order" class="sequence" aria-live="polite"></p>
@@ -203,14 +218,16 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 
 <details>
 <summary>Подготовка для ведущего</summary>
-<p>Спрячьте восемь подарков в разных местах и сфотографируйте каждое место. Загрузите восемь снимков в разделе «Для ведущего» на телефоне, с которого будете показывать тайники. Сайт сам перемешает фотографии. Номер на карточке игрока укажет на один из тайников. Для баскетбола приготовьте две миски и по бумажному шарику на команду. При одной миске команды бросают по очереди. Назначьте четырём парам номера от 1 до 4. Весь квест занимает примерно 40–50 минут.</p>
-<p>Игроки передают цифры друг другу вслух. На каждом этапе вводите общий код на тех телефонах, на которых будете играть дальше. Финал проведите на одном телефоне. После решения каждая пара вводит код подарков и показывает вам две именные карточки.</p>
+<p>Спрячьте по одному подарку на участника и сфотографируйте каждое место. Загрузите столько снимков, сколько игроков, в разделе «Для ведущего» на телефоне, с которого будете показывать тайники. Сайт сам перемешает фотографии. Номер на карточке игрока укажет на один из тайников. Для баскетбола приготовьте две миски и по бумажному шарику на команду. При одной миске команды бросают по очереди. Назначьте командам номера от 1 до 4. При девяти участниках соберите три пары и одну тройку. Весь квест занимает примерно 40–50 минут.</p>
+<p>Игроки передают цифры друг другу вслух. На каждом этапе вводите общий код на тех телефонах, на которых будете играть дальше. Финал проведите на одном телефоне. После решения каждая стартовая команда вводит код подарков и показывает вам именные карточки.</p>
 </details>
 <details id="host-panel">
 <summary>Для ведущего · фотографии тайников</summary>
-<p>Выберите ровно восемь фотографий мест, по одной на каждый подарок. Сайт один раз перемешает снимки и сохранит назначения в этом браузере. Повторный выбор восьми снимков заменит прежний набор и перемешает его заново.</p>
+<p>Укажите число участников и выберите ровно столько фотографий, сколько гостей. Одна фотография соответствует одному подарку. Сайт перемешает и сохранит снимки в этом браузере. При повторном сохранении распределение изменится.</p>
 <form id="photo-form">
-<label for="photo-files">Восемь снимков в формате JPEG, PNG или WebP</label>
+<label for="host-count">Сколько участников?</label>
+<select id="host-count" required><option>8</option><option>9</option></select>
+<label for="photo-files">Снимки тайников в формате JPEG, PNG или WebP</label>
 <input type="file" id="photo-files" accept="image/jpeg,image/png,image/webp" multiple required>
 <button>Сохранить и перемешать</button>
 </form>
@@ -226,7 +243,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <select id="gift-number" required>
 <option value="">Выберите номер</option>
 <option>1</option><option>2</option><option>3</option><option>4</option>
-<option>5</option><option>6</option><option>7</option><option>8</option>
+<option>5</option><option>6</option><option>7</option><option>8</option><option id="gift-nine" hidden disabled>9</option>
 </select>
 <button>Показать место</button>
 </form>
@@ -347,14 +364,28 @@ function selectPair(index) {
   byId('player-two').value = saved.players?.[1] ?? '';
   byId('age-one').value = saved.ages?.[0] ?? '';
   byId('age-two').value = saved.ages?.[1] ?? '';
+  byId('third-toggle').hidden = index !== 3;
+  byId('third-player').checked = index === 3 && saved.players?.length === 3;
+  byId('player-three').value = saved.players?.[2] ?? '';
+  byId('age-three').value = saved.ages?.[2] ?? '';
+  showThirdFields();
   byId('names-result').textContent = '';
   byId('names-form').hidden = false;
   byId('player-one').focus();
 }
 
+function showThirdFields() {
+  const hasThird = pairIndex === 3 && byId('third-player').checked;
+  byId('third-fields').hidden = !hasThird;
+  for (const id of ['player-three', 'age-three']) {
+    byId(id).disabled = !hasThird;
+    byId(id).required = hasThird;
+  }
+}
+
 function questionSet() {
-  return Array.from({ length: 6 }, (_, index) => {
-    const player = index % 2;
+  return Array.from({ length: players.length * 3 }, (_, index) => {
+    const player = index % players.length;
     const variant = pairIndex * 2 + player;
     const n = 3 + variant;
     const template = (index + pairIndex * 2) % 6;
@@ -365,6 +396,7 @@ function questionSet() {
 function renderQuestion() {
   const questions = questionSet();
   const question = questions[questionIndex];
+  byId('pair-progress').max = questions.length;
   byId('pair-progress').value = pairSolved;
   byId('answer-form').hidden = !question;
   byId('next-question').hidden = true;
@@ -373,13 +405,13 @@ function renderQuestion() {
   byId('result').textContent = '';
   byId('answer-form').reset();
   if (!question) {
-    byId('turn').textContent = 'Все шесть загадок решены';
+    byId('turn').textContent = 'Все загадки решены';
     byId('title').textContent = 'Цифра команды — ' + pairDigits[pairIndex];
     byId('question').textContent = 'Сообщите цифру остальным. Соберите код по порядку номеров команд.';
     return;
   }
   byId('turn').textContent = 'Загадка ' + (questionIndex + 1) + ' из ' + questions.length
-    + ' · ход игрока «' + players[questionIndex % 2] + '» · ' + ageLabels[ages[questionIndex % 2]];
+    + ' · ход игрока «' + players[questionIndex % players.length] + '» · ' + ageLabels[ages[questionIndex % players.length]];
   byId('title').textContent = question.title ?? 'Логическая задача';
   byId('question').textContent = question.question;
   byId('hint').textContent = question.hint ?? '';
@@ -426,6 +458,8 @@ function selectTeam(index) {
     button.classList.toggle('secondary', position !== index);
   });
   byId('team-name').textContent = teams[index].name;
+  byId('fifth-toggle').hidden = index !== 1;
+  byId('fifth-player').checked = index === 1 && players.length === 3;
   byId('throws').checked = false;
   resetMemory();
 }
@@ -452,14 +486,19 @@ function renderFinal() {
 pairButtons.forEach((button, index) => button.addEventListener('click', () => selectPair(index)));
 teamButtons.forEach((button, index) => button.addEventListener('click', () => selectTeam(index)));
 
+byId('third-player').addEventListener('change', showThirdFields);
+byId('fifth-player').addEventListener('change', resetMemory);
+
 byId('names-form').addEventListener('submit', event => {
   event.preventDefault();
   const names = [byId('player-one').value.trim(), byId('player-two').value.trim()];
+  if (pairIndex === 3 && byId('third-player').checked) names.push(byId('player-three').value.trim());
   if (names.some(name => !name)) {
     byId('names-result').textContent = 'Введите имя каждого игрока.';
     return;
   }
   const selectedAges = [byId('age-one').value, byId('age-two').value];
+  if (names.length === 3) selectedAges.push(byId('age-three').value);
   if (selectedAges.some(age => !Object.hasOwn(tasksByAge, age))) {
     byId('names-result').textContent = 'Выберите возраст для обоих игроков.';
     return;
@@ -467,7 +506,7 @@ byId('names-form').addEventListener('submit', event => {
   const saved = savedTeam();
   players = names;
   ages = selectedAges;
-  pairSolved = saved.players?.every((name, index) => name === names[index])
+  pairSolved = saved.players?.length === names.length && saved.players.every((name, index) => name === names[index])
     && saved.ages?.every((age, index) => age === ages[index])
     ? saved.solved ?? 0 : 0;
   questionIndex = pairSolved;
@@ -518,10 +557,15 @@ byId('code-form').addEventListener('submit', event => {
   }
 });
 
+function activeMemory() {
+  const base = teams[teamIndex].memory;
+  return teamIndex === 1 && byId('fifth-player').checked ? [...base, 'heart'] : base;
+}
+
 byId('show-sequence').addEventListener('click', () => {
   resetMemory();
   byId('show-sequence').disabled = true;
-  byId('sequence').textContent = teams[teamIndex].memory.map(symbol => symbols[symbol][0]).join(' ');
+  byId('sequence').textContent = activeMemory().map(symbol => symbols[symbol][0]).join(' ');
   memoryTimer = setTimeout(() => {
     byId('sequence').textContent = '';
     byId('memory-buttons').hidden = false;
@@ -530,22 +574,22 @@ byId('show-sequence').addEventListener('click', () => {
 });
 
 function recordMemory(symbol) {
-  if (symbol !== teams[teamIndex].memory[memoryStep]) {
+  if (symbol !== activeMemory()[memoryStep]) {
     resetMemory();
     byId('memory-result').textContent = 'Порядок сбился. Покажите значки ещё раз и попробуйте вместе.';
     return;
   }
   memoryStep += 1;
-  if (memoryStep === 4) {
+  if (memoryStep === activeMemory().length) {
     memoryPassed = true;
     byId('memory-buttons').hidden = true;
-    byId('memory-result').textContent = 'Все четыре значка на своих местах!';
+    byId('memory-result').textContent = 'Все значки на своих местах!';
   } else {
     byId('memory-result').textContent = 'Игрок ' + (memoryStep + 1) + ', нажми свой значок.';
   }
 }
 
-byId('memory-buttons').replaceChildren(...['star', 'moon', 'key', 'bolt'].map(
+byId('memory-buttons').replaceChildren(...['star', 'moon', 'key', 'bolt', 'heart'].map(
   symbol => symbolButton(symbol, recordMemory)
 ));
 byId('team-claim').addEventListener('click', () => {
@@ -584,7 +628,7 @@ byId('check-final').addEventListener('click', () => {
     return;
   }
   byId('final').textContent = finalOrder.every((symbol, index) => symbol === solution[index])
-    ? 'Тайник открыт! Назовите код подарков ' + giftCode + '. Каждая пара вводит его на своём телефоне в разделе «Подарки после финала».'
+    ? 'Тайник открыт! Назовите код подарков ' + giftCode + '. Каждая команда вводит его на своём телефоне в разделе «Подарки после финала».'
     : 'Порядок пока не сходится. Прочитайте улики ещё раз. Можно убрать значки с конца.';
 });
 
@@ -600,7 +644,12 @@ byId('gift-form').addEventListener('submit', event => {
     card.className = 'gift-card';
     const photo = document.createElement('div');
     photo.className = 'gift-photo';
-    photo.style.backgroundPosition = (number % 4) * 100 / 3 + '% ' + Math.floor(number / 4) * 100 + '%';
+    if (number === 8) {
+      photo.className += ' extra';
+      photo.textContent = '🎁';
+    } else {
+      photo.style.backgroundPosition = (number % 4) * 100 / 3 + '% ' + Math.floor(number / 4) * 100 + '%';
+    }
     const caption = document.createElement('figcaption');
     const player = document.createElement('strong');
     player.textContent = name;
@@ -657,11 +706,16 @@ function hideHostPhoto() {
   }
 }
 
+function validPhotoCount(count) {
+  return count === 8 || count === 9;
+}
+
 async function loadPhotos() {
   try {
     hostPhotos = await photoRecord('readonly') ?? [];
-    if (hostPhotos.length === 8) {
-      byId('photo-status').textContent = 'Восемь тайников сохранены на этом устройстве.';
+    if (validPhotoCount(hostPhotos.length)) {
+      byId('host-count').value = String(hostPhotos.length);
+      byId('photo-status').textContent = 'Сохранено тайников на этом устройстве: ' + hostPhotos.length + '.';
     }
   } catch {
     byId('photo-status').textContent = 'В этом браузере недоступно локальное хранилище фотографий.';
@@ -672,8 +726,9 @@ byId('photo-form').addEventListener('submit', async event => {
   event.preventDefault();
   const files = [...byId('photo-files').files];
   const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  if (files.length !== 8 || files.some(file => !imageTypes.includes(file.type) || file.size === 0)) {
-    byId('photo-status').textContent = 'Выберите ровно восемь фотографий JPEG, PNG или WebP.';
+  const count = Number(byId('host-count').value);
+  if (!validPhotoCount(count) || files.length !== count || files.some(file => !imageTypes.includes(file.type) || file.size === 0)) {
+    byId('photo-status').textContent = 'Выберите ровно ' + count + ' фотографий JPEG, PNG или WebP, по одной на участника.';
     return;
   }
   const button = event.currentTarget.querySelector('button');
@@ -686,7 +741,7 @@ byId('photo-form').addEventListener('submit', async event => {
     byId('reveal-form').hidden = true;
     byId('host-unlock-form').reset();
     byId('host-status').textContent = '';
-    byId('photo-status').textContent = 'Восемь снимков перемешаны и сохранены. Распределение готово.';
+    byId('photo-status').textContent = 'Снимки перемешаны и сохранены: ' + images.length + '. По одному тайнику на игрока.';
   } catch {
     byId('photo-status').textContent = 'Не удалось сохранить снимки. Попробуйте выбрать уменьшенные фотографии.';
   } finally {
@@ -696,14 +751,16 @@ byId('photo-form').addEventListener('submit', async event => {
 
 byId('host-unlock-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (hostPhotos.length !== 8) {
-    byId('host-status').textContent = 'Сначала сохраните восемь снимков на этом устройстве.';
+  if (!validPhotoCount(hostPhotos.length) || hostPhotos.length !== Number(byId('host-count').value)) {
+    byId('host-status').textContent = 'Сначала сохраните столько снимков, сколько указано участников.';
     return;
   }
   if (byId('host-code').value !== giftCode) {
     byId('host-status').textContent = 'Проверьте код, полученный в финале.';
     return;
   }
+  byId('gift-nine').hidden = hostPhotos.length !== 9;
+  byId('gift-nine').disabled = hostPhotos.length !== 9;
   byId('reveal-form').hidden = false;
   byId('host-status').textContent = 'Можно показывать тайники по одному.';
 });
