@@ -86,6 +86,28 @@ progress { display: block; width: 100%; height: 12px; accent-color: var(--accent
 .gift-card figcaption { padding: 10px; overflow-wrap: anywhere }
 .gift-card strong { display: block; color: var(--accent) }
 .card-avatar { display: block; font-size: 1.8rem; line-height: 1.2; margin-bottom: 4px }
+#chess-duel { margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); border-radius: 6px }
+#chess-duel summary { color: var(--text); font-weight: 750 }
+#chess-duel .actions { margin-bottom: 12px }
+#chess-duel button[aria-pressed=true]:not(.square) { border-color: var(--accent); background: #ffb05124; color: var(--accent) }
+.chess-hud { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; color: var(--muted); font-weight: 700 }
+#chess-clock { color: var(--accent); font-variant-numeric: tabular-nums }
+#chess-status { min-height: 3em }
+.chess-board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 490px; margin: 12px auto; border: 2px solid #6f8190; border-radius: 5px; overflow: hidden }
+.chess-board .square { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-height: 0; min-width: 0; border: 0; border-radius: 0; padding: 0; background: #a4b7c1; color: #23313c; font: 1.15rem/1 system-ui, sans-serif; touch-action: manipulation }
+.chess-board .square.dark { background: #48606e; color: #e7eff3 }
+.chess-board .square.last { box-shadow: inset 0 0 0 2px #cde2ed }
+.chess-board .square[aria-pressed=true] { box-shadow: inset 0 0 0 3px #ff9a24; background: #805127 }
+.chess-board .square.target::after { content: ''; position: absolute; width: 25%; aspect-ratio: 1; border-radius: 50%; background: #ff9a24; box-shadow: 0 0 0 1px #17121c }
+.chess-board .square.occupied.target::after { width: 83%; border: 2px solid #ff9a24; background: transparent }
+.chess-board .square:focus-visible { z-index: 1; outline-offset: -3px }
+.chess-piece { font: clamp(1.45rem, 7vw, 2.45rem)/1 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', system-ui, sans-serif }
+.chess-piece.white { color: #fff3d4; text-shadow: 0 0 2px #19242d, 0 1px 2px #19242d }
+.chess-piece.black { color: #182531; text-shadow: 0 0 2px #dce5eb, 0 1px 1px #dce5eb }
+.square[data-file]::before, .square[data-rank] .chess-rank { position: absolute; font: 700 .59rem/1 system-ui, sans-serif }
+.square[data-file]::before { content: attr(data-file); bottom: 1px; right: 2px }
+.square[data-rank] .chess-rank { top: 1px; left: 2px }
+#chess-promotion { padding: 10px; border: 1px solid var(--accent); border-radius: 6px }
 @media (max-width: 380px) { .slot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
 @media (prefers-reduced-motion: reduce) { #memory-clock:not([hidden]) .clock-track div { animation: none } }
 @media (prefers-reduced-motion: no-preference) {
@@ -225,6 +247,29 @@ progress { display: block; width: 100%; height: 12px; accent-color: var(--accent
 <div class="actions"><button id="team-claim" type="button">Получить цифру команды</button></div>
 <output id="team-result" aria-live="polite"></output>
 </section>
+<details id="chess-duel">
+<summary>Шахматная дуэль · дополнительный конкурс</summary>
+<p>«Искры» против «Комет» на одном экране. Можно сыграть и вернуться к квесту в любой момент.</p>
+<div class="actions" role="group" aria-label="Шахматный режим">
+<button id="chess-quick" type="button" class="secondary" aria-pressed="false">Мат в один</button>
+<button id="chess-match" type="button" class="secondary" aria-pressed="false">Обычная партия</button>
+</div>
+<p id="chess-load" role="status"></p>
+<div id="chess-game" hidden>
+<p id="chess-guide"></p>
+<div class="chess-hud"><span id="chess-score"></span><span id="chess-clock"></span></div>
+<p id="chess-status" aria-live="polite"></p>
+<div id="chess-board" class="chess-board" role="group" aria-label="Шахматная доска" hidden></div>
+<div id="chess-promotion" hidden>
+<strong>В какую фигуру превратить пешку?</strong>
+<div id="chess-promote-options" class="actions"></div>
+</div>
+<div class="actions">
+<button id="chess-action" type="button" hidden></button>
+<button id="chess-restart" type="button" class="secondary" hidden>Начать партию заново</button>
+</div>
+</div>
+</details>
 <section>
 <h2>Объедините команды</h2>
 <form id="team-code-form">
@@ -866,5 +911,6 @@ selectTeam(0);
 renderFinal();
 updatePairBadges();
 </script>
+<script type="module" src="./chess-duel.mjs"></script>
 </body>
 </html>
