@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ведущий · Операция «Торт»</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; padding: 8vh 20px; background: radial-gradient(ellipse at top, #252b55, #101222 65%); color: #f9f8ff; font: 1.05rem/1.55 system-ui, sans-serif }
+main { max-width: 580px; margin: auto }
+h1 { font-size: clamp(2.6rem, 9vw, 4.5rem); line-height: 1; letter-spacing: -.06em; margin: 0 0 20px }
+h1 span { color: #e6ff87 }
+h2 { margin: 0; line-height: 1.2 }
+p { white-space: pre-line }
+button, input { font: inherit; border-radius: 12px; padding: 11px 12px; min-height: 46px }
+button { border: 0; cursor: pointer; color: #181d21; background: #e6ff87; font-weight: 700 }
+section { padding: clamp(18px, 5vw, 32px); background: #1b2038; border: 1px solid #444a6b; border-radius: 22px; margin-bottom: 14px }
+form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px }
+label { width: 100% }
+input { flex: 1; width: 100px; color: white; background: #111527; border: 1px solid #7d84a9 }
+details { margin-top: 12px }
+summary { cursor: pointer; color: #d3ddff }
+output { display: block; color: #e6ff87; margin-top: 10px }
+output:empty { margin: 0 }
+[hidden] { display: none !important }
+summary h2 { display: inline }
+.kicker { color: #e6ff87; font-size: .9rem; font-weight: 750 }
+select { font: inherit; color: white; background: #111527; border: 1px solid #7d84a9; border-radius: 12px; min-height: 46px; padding: 8px }
+#host-photo { display: block; width: 100%; max-height: 70vh; object-fit: contain; margin-top: 16px; border-radius: 14px; background: #111527 }
+#hide-photo { margin-top: 12px }
+a { color: #e6ff87 }
+li { margin-block: 8px }
+#photo-files { width: 100%; max-width: 100%; padding-inline: 8px }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">Операция «Торт»</p>
+<h1>Пульт <span>ведущего</span></h1>
+<p>Адрес для гостей — <a href="./">antrset-bit.github.io/birthday-quest</a></p>
+<section>
+<h2>Перед игрой</h2>
+<ol>
+<li>Раздайте четыре карточки с адресом квеста и номерами команд от 1 до 4. При девяти участниках команда 4 регистрирует троих.</li>
+<li>Приготовьте две миски или коробки и два бумажных шарика. При одной миске команды бросают по очереди.</li>
+<li>Спрячьте по одному подарку на участника и сфотографируйте каждое место. Загрузите снимки ниже на том телефоне и в том браузере, с которого будете показывать тайники. Снимки остаются в этом браузере.</li>
+</ol>
+<details>
+<summary>Порядок игры и запасные коды</summary>
+<ol>
+<li>Четыре стартовые команды решают задачи, затем собирают код <strong>4367</strong>.</li>
+<li>Команды 1 и 2 объединяются в «Искры», команды 3 и 4 — в «Кометы». После двух конкурсов они собирают код <strong>29</strong>.</li>
+<li>Все вместе решают финальную загадку. Код подарков — <strong>5814</strong>. Гости вводят его на своих телефонах и показывают вам номера именных карточек.</li>
+<li>Введите финальный код ниже и показывайте каждому его фотографию по номеру карточки. Скрывайте снимок перед следующим участником.</li>
+</ol>
+</details>
+</section>
+<section>
+<h2>Фотографии тайников</h2>
+<p>Укажите число участников и выберите ровно столько фотографий, сколько гостей. Одна фотография соответствует одному подарку. Сайт перемешает и сохранит снимки в этом браузере. При повторном сохранении распределение изменится.</p>
+<form id="photo-form">
+<label for="host-count">Сколько участников?</label>
+<select id="host-count" required><option>8</option><option>9</option></select>
+<label for="photo-files">Снимки тайников в формате JPEG, PNG или WebP</label>
+<input type="file" id="photo-files" accept="image/jpeg,image/png,image/webp" multiple required>
+<button>Сохранить и перемешать</button>
+</form>
+<output id="photo-status" aria-live="polite"></output>
+</section>
+<section>
+<h2>Показ тайников после финала</h2>
+<form id="host-unlock-form">
+<label for="host-code">После финала введите код подарков</label>
+<input id="host-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+<button>Разрешить показ тайников</button>
+</form>
+<output id="host-status" aria-live="polite"></output>
+<form id="reveal-form" hidden>
+<label for="gift-number">Номер подарка с именной карточки игрока</label>
+<select id="gift-number" required>
+<option value="">Выберите номер</option>
+<option>1</option><option>2</option><option>3</option><option>4</option>
+<option>5</option><option>6</option><option>7</option><option>8</option><option id="gift-nine" hidden disabled>9</option>
+</select>
+<button>Показать место</button>
+</form>
+<img id="host-photo" alt="Место, где спрятан подарок" hidden>
+<button id="hide-photo" class="secondary" type="button" hidden>Скрыть фотографию</button>
+</section>
+</main>
+<script>
+const giftCode = '5814';
+const byId = id => document.getElementById(id);
+let photoDatabase;
+let hostPhotos = [];
+let shownPhotoUrl;
+
+function openPhotoDatabase() {
+  photoDatabase ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open('birthday-quest-host', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('photos');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return photoDatabase;
+}
+
+async function photoRecord(mode, photos) {
+  const database = await openPhotoDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction('photos', mode);
+    const store = transaction.objectStore('photos');
+    const request = mode === 'readwrite'
+      ? store.put(photos, 'assignment')
+      : store.get('assignment');
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = () => reject(transaction.error ?? request.error);
+  });
+}
+
+function shuffledImages(files, random = Math.random) {
+  const images = [...files];
+  for (let index = images.length - 1; index > 0; index -= 1) {
+    const partner = Math.floor(random() * (index + 1));
+    [images[index], images[partner]] = [images[partner], images[index]];
+  }
+  return images;
+}
+
+function hideHostPhoto() {
+  byId('host-photo').hidden = true;
+  byId('host-photo').removeAttribute('src');
+  byId('hide-photo').hidden = true;
+  if (shownPhotoUrl) {
+    URL.revokeObjectURL(shownPhotoUrl);
+    shownPhotoUrl = undefined;
+  }
+}
+
+function validPhotoCount(count) {
+  return count === 8 || count === 9;
+}
+
+async function loadPhotos() {
+  try {
+    hostPhotos = await photoRecord('readonly') ?? [];
+    if (validPhotoCount(hostPhotos.length)) {
+      byId('host-count').value = String(hostPhotos.length);
+      byId('photo-status').textContent = 'Сохранено тайников на этом устройстве: ' + hostPhotos.length + '.';
+    }
+  } catch {
+    byId('photo-status').textContent = 'В этом браузере недоступно локальное хранилище фотографий.';
+  }
+}
+
+byId('photo-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const files = [...byId('photo-files').files];
+  const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  const count = Number(byId('host-count').value);
+  if (!validPhotoCount(count) || files.length !== count || files.some(file => !imageTypes.includes(file.type) || file.size === 0)) {
+    byId('photo-status').textContent = 'Выберите ровно ' + count + ' фотографий JPEG, PNG или WebP, по одной на участника.';
+    return;
+  }
+  const button = event.currentTarget.querySelector('button');
+  button.disabled = true;
+  try {
+    const images = shuffledImages(files);
+    await photoRecord('readwrite', images);
+    hostPhotos = images;
+    hideHostPhoto();
+    byId('reveal-form').hidden = true;
+    byId('host-unlock-form').reset();
+    byId('host-status').textContent = '';
+    byId('photo-status').textContent = 'Снимки перемешаны и сохранены: ' + images.length + '. По одному тайнику на игрока.';
+  } catch {
+    byId('photo-status').textContent = 'Не удалось сохранить снимки. Попробуйте выбрать уменьшенные фотографии.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId('host-unlock-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!validPhotoCount(hostPhotos.length) || hostPhotos.length !== Number(byId('host-count').value)) {
+    byId('host-status').textContent = 'Сначала сохраните столько снимков, сколько указано участников.';
+    return;
+  }
+  if (byId('host-code').value !== giftCode) {
+    byId('host-status').textContent = 'Проверьте код, полученный в финале.';
+    return;
+  }
+  byId('gift-nine').hidden = hostPhotos.length !== 9;
+  byId('gift-nine').disabled = hostPhotos.length !== 9;
+  byId('reveal-form').hidden = false;
+  byId('host-status').textContent = 'Можно показывать тайники по одному.';
+});
+
+byId('reveal-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const number = Number(byId('gift-number').value);
+  const photo = hostPhotos[number - 1];
+  if (!photo || byId('reveal-form').hidden) return;
+  hideHostPhoto();
+  shownPhotoUrl = URL.createObjectURL(photo);
+  byId('host-photo').src = shownPhotoUrl;
+  byId('host-photo').alt = 'Тайник подарка № ' + number;
+  byId('host-photo').hidden = false;
+  byId('hide-photo').hidden = false;
+});
+byId('hide-photo').addEventListener('click', hideHostPhoto);
+loadPhotos();
+</script>
+</body>
+</html>
