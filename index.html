@@ -340,6 +340,17 @@ function showStage(stage, title) {
   byId('stage-status').focus();
 }
 
+function resetMemory() {
+  clearTimeout(memoryTimer);
+  memoryStep = 0;
+  memoryPassed = false;
+  byId('sequence').textContent = '';
+  byId('memory-buttons').hidden = true;
+  byId('show-sequence').disabled = false;
+  byId('memory-result').textContent = '';
+  byId('team-result').textContent = '';
+}
+
 function selectTeam(index) {
   teamIndex = index;
   teamButtons.forEach((button, position) => {
