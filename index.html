@@ -53,6 +53,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 #third-fields, #third-toggle { width: 100% }
 .gift-card figcaption { padding: 10px; overflow-wrap: anywhere }
 .gift-card strong { display: block; color: #e6ff87 }
+.card-avatar { display: block; font-size: 1.8rem; line-height: 1.2; margin-bottom: 4px }
 @media (prefers-reduced-motion: no-preference) {
   .gift-card { animation: reveal .4s ease-out both }
   .gift-card + .gift-card { animation-delay: .13s }
@@ -80,6 +81,8 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <div class="name-grid">
 <label for="player-one">Имя первого игрока</label>
 <input id="player-one" maxlength="24" autocomplete="off" required>
+<label for="avatar-one">Аватар первого игрока</label>
+<select id="avatar-one"></select>
 <label for="age-one">Возраст первого игрока</label>
 <select id="age-one" required>
 <option value="">Выберите возраст</option>
@@ -89,6 +92,8 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 </select>
 <label for="player-two">Имя второго игрока</label>
 <input id="player-two" maxlength="24" autocomplete="off" required>
+<label for="avatar-two">Аватар второго игрока</label>
+<select id="avatar-two"></select>
 <label for="age-two">Возраст второго игрока</label>
 <select id="age-two" required>
 <option value="">Выберите возраст</option>
@@ -101,6 +106,8 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <div id="third-fields" class="name-grid" hidden>
 <label for="player-three">Имя третьего игрока</label>
 <input id="player-three" maxlength="24" autocomplete="off">
+<label for="avatar-three">Аватар третьего игрока</label>
+<select id="avatar-three"></select>
 <label for="age-three">Возраст третьего игрока</label>
 <select id="age-three">
 <option value="">Выберите возраст</option>
@@ -309,6 +316,12 @@ const pairButtons = [...byId('pair-picker').querySelectorAll('button')];
 const teamButtons = [...byId('team-picker').querySelectorAll('button')];
 let pairIndex = 0;
 let players = [];
+let avatars = [];
+const avatarChoices = [
+  ['🦊', 'Лиса'], ['🐼', 'Панда'], ['🐸', 'Лягушка'], ['🦉', 'Сова'],
+  ['🐙', 'Осьминог'], ['🐱', 'Кот'], ['🐯', 'Тигр'], ['🦄', 'Единорог'], ['🤖', 'Робот'],
+];
+const playerSlots = ['one', 'two', 'three'];
 let ages = [];
 let questionIndex = 0;
 let pairSolved = 0;
@@ -324,7 +337,7 @@ function savedTeam() {
 
 function saveTeam() {
   try {
-    localStorage.setItem(storagePrefix + pairIndex, JSON.stringify({ players, ages, solved: pairSolved }));
+    localStorage.setItem(storagePrefix + pairIndex, JSON.stringify({ players, ages, avatars, solved: pairSolved }));
   } catch {
     // The game still works if browser storage is unavailable.
   }
@@ -347,6 +360,12 @@ function selectPair(index) {
   byId('third-player').checked = index === 3 && saved.players?.length === 3;
   byId('player-three').value = saved.players?.[2] ?? '';
   byId('age-three').value = saved.ages?.[2] ?? '';
+  playerSlots.forEach((slot, position) => {
+    const savedAvatar = saved.avatars?.[position];
+    const defaultAvatar = avatarChoices[(index * 2 + position) % avatarChoices.length][0];
+    byId('avatar-' + slot).value = avatarChoices.some(([icon]) => icon === savedAvatar)
+      ? savedAvatar : defaultAvatar;
+  });
   showThirdFields();
   byId('names-result').textContent = '';
   byId('names-form').hidden = false;
@@ -356,6 +375,7 @@ function selectPair(index) {
 function showThirdFields() {
   const hasThird = pairIndex === 3 && byId('third-player').checked;
   byId('third-fields').hidden = !hasThird;
+  byId('avatar-three').disabled = !hasThird;
   for (const id of ['player-three', 'age-three']) {
     byId(id).disabled = !hasThird;
     byId(id).required = hasThird;
@@ -391,7 +411,7 @@ function renderQuestion() {
     return;
   }
   byId('turn').textContent = 'Загадка ' + (questionIndex + 1) + ' из ' + questions.length
-    + ' · ход игрока «' + players[questionIndex % players.length] + '» · ' + ageLabels[ages[questionIndex % players.length]];
+    + ' · ход игрока ' + avatars[questionIndex % players.length] + ' «' + players[questionIndex % players.length] + '» · ' + ageLabels[ages[questionIndex % players.length]];
   byId('title').textContent = question.title ?? 'Логическая задача';
   byId('question').textContent = question.question;
   byId('hint').textContent = question.hint ?? '';
@@ -486,6 +506,7 @@ byId('names-form').addEventListener('submit', event => {
   const saved = savedTeam();
   players = names;
   ages = selectedAges;
+  avatars = playerSlots.slice(0, names.length).map(slot => byId('avatar-' + slot).value);
   pairSolved = saved.players?.length === names.length && saved.players.every((name, index) => name === names[index])
     && saved.ages?.every((age, index) => age === ages[index])
     ? saved.solved ?? 0 : 0;
@@ -639,13 +660,25 @@ byId('gift-form').addEventListener('submit', event => {
     const caption = document.createElement('figcaption');
     const player = document.createElement('strong');
     player.textContent = name;
-    caption.append(player, 'Подарок № ' + (number + 1));
+    const avatar = document.createElement('span');
+    avatar.className = 'card-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = avatars[index];
+    caption.append(avatar, player, 'Подарок № ' + (number + 1));
     card.append(photo, caption);
     return card;
   }));
   showStage('gifts', 'Финал · Подарки');
 });
 
+for (const slot of playerSlots) {
+  byId('avatar-' + slot).replaceChildren(...avatarChoices.map(([icon, description]) => {
+    const option = document.createElement('option');
+    option.value = icon;
+    option.textContent = icon + ' ' + description;
+    return option;
+  }));
+}
 selectTeam(0);
 renderFinal();
 </script>
