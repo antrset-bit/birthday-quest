@@ -39,42 +39,78 @@ small { font-size: .9rem; color: #d3ddff }
 summary h2 { display: inline }
 #final-buttons button:disabled { opacity: .48; cursor: default }
 #stage-status:focus { outline-offset: 4px }
+.kicker { color: #e6ff87; font-size: .9rem; font-weight: 750 }
+.team-grid, .gift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 }
+.team-grid button { min-height: 64px }
+.name-grid { display: grid; gap: 10px; width: 100% }
+.name-grid input { width: 100% }
+progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; margin: 10px 0 22px }
+#answer-form fieldset { margin: 0 }
+.gift-card { overflow: hidden; background: #262c4a; border: 1px solid #59618f; border-radius: 16px; text-align: center; margin: 0 }
+.gift-photo { aspect-ratio: 1; background: #222641 url('gift-portraits.jpg') no-repeat; background-size: 400% 200% }
+.gift-card figcaption { padding: 10px; overflow-wrap: anywhere }
+.gift-card strong { display: block; color: #e6ff87 }
+@media (prefers-reduced-motion: no-preference) {
+  .gift-card { animation: reveal .4s ease-out both }
+  .gift-card + .gift-card { animation-delay: .13s }
+  @keyframes reveal { from { opacity: 0; transform: translateY(10px) } }
+}
+
 
 </style>
 </head>
 <body>
 <main>
 <h1>Операция <span>«Торт»</span></h1>
-<p id="stage-status" tabindex="-1">Этап 1 из 3 · Четыре пары</p>
+<p id="stage-status" class="kicker" tabindex="-1">Регистрация команды</p>
 
-<div id="stage-pairs">
-<p>Разбейтесь на четыре пары. Каждая пара берёт один телефон и выбирает свой номер. Один игрок решает первую задачу, второй объясняет решение второй.</p>
-<nav id="pair-picker" aria-label="Выбор пары">
-<button type="button" aria-pressed="true">Пара 1</button>
-<button type="button" aria-pressed="false">Пара 2</button>
-<button type="button" aria-pressed="false">Пара 3</button>
-<button type="button" aria-pressed="false">Пара 4</button>
-</nav>
+<div id="stage-setup">
+<section aria-labelledby="team-selection-title">
+<h2 id="team-selection-title">Выберите номер команды</h2>
+<p>Ведущий назначит каждой паре свой номер. Откройте игру на одном телефоне на двоих.</p>
+<div id="pair-picker" class="team-grid" role="group" aria-label="Выбор команды">
+<button type="button" aria-pressed="false">Команда 1</button>
+<button type="button" aria-pressed="false">Команда 2</button>
+<button type="button" aria-pressed="false">Команда 3</button>
+<button type="button" aria-pressed="false">Команда 4</button>
+</div>
+<form id="names-form" hidden>
+<div class="name-grid">
+<label for="player-one">Имя первого игрока</label>
+<input id="player-one" maxlength="24" autocomplete="off" required>
+<label for="player-two">Имя второго игрока</label>
+<input id="player-two" maxlength="24" autocomplete="off" required>
+</div>
+<small>Можно ввести прозвища. Имена сохраняются только в этом браузере для подарочных карточек.</small>
+<button>Начать игру</button>
+<output id="names-result" aria-live="polite"></output>
+</form>
+</section>
+</div>
+
+<div id="stage-pairs" hidden>
 <section aria-labelledby="title">
+<p id="turn" class="kicker"></p>
+<progress id="pair-progress" value="0" max="4" aria-label="Решено загадок"></progress>
 <h2 id="title"></h2>
 <p id="question"></p>
-<details id="help"><summary>Подсказка к первой задаче</summary><p id="hint"></p></details>
+<details id="help"><summary>Подсказка</summary><p id="hint"></p></details>
 <form id="answer-form">
-<label for="answer">Ответ на первую задачу</label>
-<input id="answer" inputmode="numeric" pattern="[0-9]" maxlength="1" required autocomplete="off">
-<fieldset>
-<legend>Вторая задача</legend>
-<p id="bonus-question"></p>
+<div id="numeric-answer"><label for="answer">Введите цифру</label>
+<input id="answer" inputmode="numeric" pattern="[0-9]" maxlength="1" autocomplete="off"></div>
+<fieldset id="choice-answer" hidden>
+<legend>Выберите ответ</legend>
 <div id="bonus-options"></div>
 </fieldset>
-<button>Проверить оба ответа</button>
+<button>Проверить ответ</button>
 </form>
+<div class="actions"><button id="next-question" type="button" hidden>Следующая загадка</button></div>
 <output id="result" aria-live="polite"></output>
 </section>
 <section>
-<h2>Код четырёх пар</h2>
+<h2>Код четырёх команд</h2>
 <form id="code-form">
-<label for="code">По одной цифре от каждой пары, с первой по четвёртую</label>
+<label for="code">По одной цифре от каждой команды, с первой по четвёртую</label>
 <input id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
 <button>Начать конкурсы</button>
 </form>
@@ -83,7 +119,7 @@ summary h2 { display: inline }
 </div>
 
 <div id="stage-teams" hidden>
-<p>Пары 1 и 2 образуют команду «Искры», пары 3 и 4 — команду «Кометы». Каждая команда открывает свои конкурсы на одном телефоне.</p>
+<p>Команды 1 и 2 образуют команду «Искры», команды 3 и 4 — команду «Кометы». Каждая команда открывает свои конкурсы на одном телефоне.</p>
 <div class="actions" id="team-picker" role="group" aria-label="Выбор команды">
 <button type="button" aria-pressed="true">Искры</button>
 <button type="button" aria-pressed="false" class="secondary">Кометы</button>
@@ -130,10 +166,28 @@ summary h2 { display: inline }
 </section>
 </div>
 
+<div id="stage-gifts" hidden>
+<section>
+<h2>Ваши подарочные карточки</h2>
+<p>Покажите свои именные карточки ведущему, чтобы получить подарки.</p>
+<div id="gift-cards" class="gift-grid"></div>
+</section>
+</div>
+<details id="gift-entry" hidden>
+<summary>Подарки после финала</summary>
+<form id="gift-form">
+<label for="gift-code">Код, который появится после общей загадки</label>
+<input id="gift-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+<button>Открыть карточки</button>
+</form>
+<output id="gift-result" aria-live="polite"></output>
+</details>
+<div class="actions"><button id="change-team" class="secondary" type="button" hidden>Сменить номер команды</button></div>
+
 <details>
 <summary>Подготовка для ведущего</summary>
-<p>Разложите восемь подарков так, чтобы вручить их всем после финала. Для баскетбола приготовьте две миски и по бумажному шарику на команду. При одной миске команды бросают по очереди. Весь квест занимает примерно 25–35 минут.</p>
-<p>Игроки передают цифры друг другу вслух. На каждом этапе вводите общий код на тех телефонах, на которых будете играть дальше. Финал можно провести с одного телефона.</p>
+<p>Пронумеруйте восемь подарков от 1 до 8. В финале на карточке каждого игрока появится номер его подарка. Для баскетбола приготовьте две миски и по бумажному шарику на команду. При одной миске команды бросают по очереди. Назначьте четырём парам номера от 1 до 4. Весь квест занимает примерно 35–45 минут.</p>
+<p>Игроки передают цифры друг другу вслух. На каждом этапе вводите общий код на тех телефонах, на которых будете играть дальше. Финал проведите на одном телефоне. После решения каждая пара вводит код подарков и показывает вам две именные карточки.</p>
 </details>
 </main>
 <script>
@@ -149,6 +203,25 @@ const bonuses = [
   { question: 'Что следующее в ряду 2, 4, 8, 16?', options: ['20', '24', '32'], correct: 2 },
   { question: 'На столе 6 стаканов: первые 3 полные, остальные пустые. Как сделать так, чтобы полные и пустые чередовались, подняв только один стакан?', options: ['Перелить второй в пятый', 'Перелить первый в четвёртый', 'Перелить третий в шестой'], correct: 0 },
   { question: 'У трёх братьев есть одна общая сестра. Сколько детей в семье?', options: ['3', '4', '6'], correct: 1 },
+];
+
+const extraPuzzles = [
+  [
+    { question: 'У Алисы 5 жетонов. Она отдаёт Боре 2. После этого жетонов у них поровну. Сколько жетонов было у Бори сначала?', options: ['1', '2', '3'], correct: 0, hint: 'У Алисы после обмена осталось 3 жетона.' },
+    { question: 'Два дня назад была пятница. Какой день будет завтра?', options: ['Воскресенье', 'Понедельник', 'Вторник'], correct: 1, hint: 'Сначала назовите сегодняшний день.' },
+  ],
+  [
+    { question: 'У вас три монеты. Две из них по 5 рублей. Вместе они стоят 20 рублей. Какого достоинства третья монета?', options: ['2 рубля', '5 рублей', '10 рублей'], correct: 2, hint: 'Сложите две известные монеты и вычтите сумму из 20.' },
+    { question: 'На сколько частей разделится длинная лента после трёх разрезов в разных местах? Ленту не складывают.', options: ['3', '4', '6'], correct: 1, hint: 'Каждый разрез прибавляет одну часть.' },
+  ],
+  [
+    { question: 'В темноте лежат синие и красные носки. Сколько минимум носков нужно взять, чтобы точно нашлись два одного цвета?', options: ['2', '3', '4'], correct: 1, hint: 'Представьте, что первые два носка разного цвета.' },
+    { question: 'Часы отбивают 4 удара. Между первым и последним проходит 6 секунд. Сколько секунд между первым и последним из 6 ударов при том же темпе?', options: ['8', '10', '12'], correct: 1, hint: 'Между четырьмя ударами три промежутка.' },
+  ],
+  [
+    { question: 'Три коробки весят по 2 кг, а одна весит столько же, сколько все три вместе. Каков вес четырёх коробок?', options: ['6 кг', '8 кг', '12 кг'], correct: 2, hint: 'Посчитайте вес первых трёх коробок дважды.' },
+    { question: 'Я двузначное число. Мои цифры в сумме дают 9. Цифра десятков на 3 больше цифры единиц. Какое я число?', options: ['36', '63', '72'], correct: 1, hint: 'Сначала исключите варианты, где единицы больше десятков.' },
+  ],
 ];
 
 const symbols = {
@@ -170,12 +243,33 @@ const clues = [
   'Молния стоит сразу после Мяча.',
   'Сердце стоит между Молнией и Подарком.',
 ];
+const giftCode = '5814';
 const solution = ['star', 'moon', 'key', 'cake', 'ball', 'bolt', 'heart', 'gift'];
 
 const byId = id => document.getElementById(id);
 const pairButtons = [...byId('pair-picker').querySelectorAll('button')];
 const teamButtons = [...byId('team-picker').querySelectorAll('button')];
 let pairIndex = 0;
+let players = [];
+let questionIndex = 0;
+let pairSolved = 0;
+const storagePrefix = 'birthday-quest-v3:team:';
+
+function savedTeam() {
+  try {
+    return JSON.parse(localStorage.getItem(storagePrefix + pairIndex)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function saveTeam() {
+  try {
+    localStorage.setItem(storagePrefix + pairIndex, JSON.stringify({ players, solved: pairSolved }));
+  } catch {
+    // The game still works if browser storage is unavailable.
+  }
+}
 let teamIndex = 0;
 let memoryTimer;
 let memoryStep = 0;
@@ -185,15 +279,44 @@ let finalOrder = [];
 function selectPair(index) {
   pairIndex = index;
   pairButtons.forEach((button, position) => button.setAttribute('aria-pressed', position === index));
-  for (const field of ['title', 'question', 'hint']) {
-    byId(field).textContent = puzzles[index][field];
-  }
+  const saved = savedTeam();
+  byId('player-one').value = saved.players?.[0] ?? '';
+  byId('player-two').value = saved.players?.[1] ?? '';
+  byId('names-result').textContent = '';
+  byId('names-form').hidden = false;
+  byId('player-one').focus();
+}
+
+function questionSet() {
+  return [puzzles[pairIndex], bonuses[pairIndex], ...extraPuzzles[pairIndex]];
+}
+
+function renderQuestion() {
+  const questions = questionSet();
+  const question = questions[questionIndex];
+  byId('pair-progress').value = pairSolved;
+  byId('answer-form').hidden = !question;
+  byId('next-question').hidden = true;
+  byId('help').hidden = !question?.hint;
   byId('help').open = false;
-  byId('answer-form').reset();
   byId('result').textContent = '';
-  const bonus = bonuses[index];
-  byId('bonus-question').textContent = bonus.question;
-  byId('bonus-options').replaceChildren(...bonus.options.map((option, position) => {
+  byId('answer-form').reset();
+  if (!question) {
+    byId('turn').textContent = 'Все четыре загадки решены';
+    byId('title').textContent = 'Цифра команды — ' + puzzles[pairIndex].digit;
+    byId('question').textContent = 'Сообщите цифру остальным. Соберите код по порядку номеров команд.';
+    return;
+  }
+  byId('turn').textContent = 'Загадка ' + (questionIndex + 1) + ' из ' + questions.length
+    + ' · ход игрока «' + players[questionIndex % 2] + '»';
+  byId('title').textContent = question.title ?? 'Логическая задача';
+  byId('question').textContent = question.question;
+  byId('hint').textContent = question.hint ?? '';
+  byId('numeric-answer').hidden = Boolean(question.options);
+  byId('answer').disabled = Boolean(question.options);
+  byId('answer').required = !question.options;
+  byId('choice-answer').hidden = !question.options;
+  byId('bonus-options').replaceChildren(...(question.options ?? []).map((option, position) => {
     const label = document.createElement('label');
     label.className = 'option';
     const radio = document.createElement('input');
@@ -207,22 +330,14 @@ function selectPair(index) {
 }
 
 function showStage(stage, title) {
-  for (const name of ['pairs', 'teams', 'final']) {
+  for (const name of ['setup', 'pairs', 'teams', 'final', 'gifts']) {
     byId('stage-' + name).hidden = name !== stage;
   }
+  const inGame = stage !== 'setup' && stage !== 'gifts';
+  byId('gift-entry').hidden = !inGame;
+  byId('change-team').hidden = stage === 'setup';
   byId('stage-status').textContent = title;
   byId('stage-status').focus();
-}
-
-function resetMemory() {
-  clearTimeout(memoryTimer);
-  memoryStep = 0;
-  memoryPassed = false;
-  byId('sequence').textContent = '';
-  byId('memory-buttons').hidden = true;
-  byId('show-sequence').disabled = false;
-  byId('memory-result').textContent = '';
-  byId('team-result').textContent = '';
 }
 
 function selectTeam(index) {
@@ -258,21 +373,59 @@ function renderFinal() {
 pairButtons.forEach((button, index) => button.addEventListener('click', () => selectPair(index)));
 teamButtons.forEach((button, index) => button.addEventListener('click', () => selectTeam(index)));
 
+byId('names-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const names = [byId('player-one').value.trim(), byId('player-two').value.trim()];
+  if (names.some(name => !name)) {
+    byId('names-result').textContent = 'Введите имя каждого игрока.';
+    return;
+  }
+  players = names;
+  pairSolved = savedTeam().solved ?? 0;
+  questionIndex = pairSolved;
+  saveTeam();
+  renderQuestion();
+  showStage('pairs', 'Этап 1 из 3 · Команда ' + (pairIndex + 1));
+});
+byId('change-team').addEventListener('click', () => {
+  resetMemory();
+  byId('names-form').hidden = true;
+  byId('gift-form').reset();
+  byId('gift-result').textContent = '';
+  pairButtons.forEach(button => button.setAttribute('aria-pressed', false));
+  showStage('setup', 'Регистрация команды');
+});
+
 byId('answer-form').addEventListener('submit', event => {
   event.preventDefault();
-  const bonus = new FormData(event.currentTarget).get('bonus');
-  const firstCorrect = byId('answer').value === puzzles[pairIndex].digit;
-  const secondCorrect = bonus === String(bonuses[pairIndex].correct);
-  byId('result').textContent = firstCorrect && secondCorrect
-    ? 'Оба ответа верны. Цифра вашей пары — ' + puzzles[pairIndex].digit + '.'
-    : firstCorrect ? 'Первая задача решена. Проверьте ответ на вторую.'
-    : secondCorrect ? 'Вторая задача решена. Проверьте ответ на первую.'
-    : 'Проверьте оба ответа. К первой задаче есть подсказка.';
+  const question = questionSet()[questionIndex];
+  const answer = question.options
+    ? new FormData(event.currentTarget).get('bonus')
+    : byId('answer').value;
+  if (answer !== String(question.options ? question.correct : question.digit)) {
+    byId('result').textContent = 'Пока не сходится. Обсудите ответ и попробуйте ещё раз.';
+    return;
+  }
+  pairSolved = questionIndex + 1;
+  saveTeam();
+  byId('pair-progress').value = pairSolved;
+  byId('result').textContent = 'Верно!';
+  byId('answer-form').hidden = true;
+  byId('next-question').textContent = pairSolved === questionSet().length
+    ? 'Узнать цифру команды' : 'Следующая загадка';
+  byId('next-question').hidden = false;
+});
+byId('next-question').addEventListener('click', () => {
+  questionIndex = pairSolved;
+  renderQuestion();
+  byId('title').setAttribute('tabindex', '-1');
+  byId('title').focus();
 });
 
 byId('code-form').addEventListener('submit', event => {
   event.preventDefault();
   if (byId('code').value === puzzles.map(puzzle => puzzle.digit).join('')) {
+    selectTeam(pairIndex < 2 ? 0 : 1);
     showStage('teams', 'Этап 2 из 3 · Две команды');
   } else {
     byId('pair-code-result').textContent = 'Проверьте цифры и их порядок.';
@@ -345,11 +498,33 @@ byId('check-final').addEventListener('click', () => {
     return;
   }
   byId('final').textContent = finalOrder.every((symbol, index) => symbol === solution[index])
-    ? 'Тайник открыт! Позовите ведущего. Пора вручать подарки всем восьмерым!'
+    ? 'Тайник открыт! Назовите код подарков ' + giftCode + '. Каждая пара вводит его на своём телефоне в разделе «Подарки после финала».'
     : 'Порядок пока не сходится. Прочитайте улики ещё раз. Можно убрать значки с конца.';
 });
 
-selectPair(0);
+byId('gift-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (byId('gift-code').value !== giftCode) {
+    byId('gift-result').textContent = 'Проверьте код, который команда получила в финале.';
+    return;
+  }
+  byId('gift-cards').replaceChildren(...players.map((name, index) => {
+    const number = pairIndex * 2 + index;
+    const card = document.createElement('figure');
+    card.className = 'gift-card';
+    const photo = document.createElement('div');
+    photo.className = 'gift-photo';
+    photo.style.backgroundPosition = (number % 4) * 100 / 3 + '% ' + Math.floor(number / 4) * 100 + '%';
+    const caption = document.createElement('figcaption');
+    const player = document.createElement('strong');
+    player.textContent = name;
+    caption.append(player, 'Подарок № ' + (number + 1));
+    card.append(photo, caption);
+    return card;
+  }));
+  showStage('gifts', 'Финал · Подарки');
+});
+
 selectTeam(0);
 renderFinal();
 </script>
