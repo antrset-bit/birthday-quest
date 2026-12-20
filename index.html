@@ -67,6 +67,8 @@ small { font-size: .9rem; color: var(--muted) }
 select { font: inherit; color: white; background: #0c151d; border: 1px solid #657687; border-radius: 6px; min-height: 48px; padding: 8px }
 progress { display: block; width: 100%; height: 12px; accent-color: var(--accent); margin: 10px 0 20px }
 #answer-form fieldset { margin: 0 }
+#movement-break { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; background: #ffb05112 }
+#movement-break h3, #movement-break p { margin: 0 0 6px }
 #resume-team { border-left: 3px solid var(--accent); background: #202d38; padding: 12px; margin: 12px 0 }
 #resume-team p { margin: 0; overflow-wrap: anywhere }
 #memory-clock { margin: 8px 0; color: var(--muted); font-size: .9rem }
@@ -204,8 +206,17 @@ progress { display: block; width: 100%; height: 12px; accent-color: var(--accent
 <p id="turn" class="kicker"></p>
 <progress id="pair-progress" value="0" max="6" aria-label="Решено загадок"></progress>
 <h2 id="title"></h2>
-<p id="question"></p>
+<p id="question" tabindex="-1"></p>
 <details id="help" hidden><summary>Подсказка</summary><p id="hint"></p></details>
+<aside id="movement-break" aria-labelledby="movement-title" hidden>
+<h3 id="movement-title">Командная разминка</h3>
+<p id="movement-description"></p>
+<small>По желанию. Можно сразу ответить ещё раз.</small>
+<div class="actions">
+<button id="movement-done" class="secondary" type="button">Готово</button>
+<button id="movement-skip" class="secondary" type="button">Пропустить</button>
+</div>
+</aside>
 <form id="answer-form">
 <fieldset id="choice-answer" hidden>
 <legend>Выберите ответ</legend>
@@ -506,6 +517,13 @@ const playerSlots = ['one', 'two', 'three'];
 let ages = [];
 let questionIndex = 0;
 let pairSolved = 0;
+let movementBreaks = 0;
+const movementIdeas = [
+  'Сделайте вместе 5 спокойных приседаний. Вариант сидя: 5 раз разведите руки в стороны.',
+  'Сделайте вместе 5 отжиманий от стены. Вариант сидя: 5 раз потянитесь руками вперёд.',
+  'Сделайте вместе 8 шагов на месте. Вариант сидя: по очереди поднимите пятки 8 раз.',
+  'Повторите ритм вместе: 2 хлопка, пауза, ещё 3 хлопка. Можно делать сидя.',
+];
 const storagePrefix = 'birthday-quest-v4:team:';
 
 function savedTeam(index = pairIndex) {
@@ -518,7 +536,7 @@ function savedTeam(index = pairIndex) {
 
 function saveTeam() {
   try {
-    localStorage.setItem(storagePrefix + pairIndex, JSON.stringify({ players, ages, avatars, solved: pairSolved }));
+    localStorage.setItem(storagePrefix + pairIndex, JSON.stringify({ players, ages, avatars, solved: pairSolved, movementBreaks }));
   } catch {
     // The game still works if browser storage is unavailable.
   }
@@ -624,6 +642,7 @@ function renderQuestion() {
   byId('next-question').hidden = true;
   byId('help').hidden = true;
   byId('help').open = false;
+  byId('movement-break').hidden = true;
   byId('result').textContent = '';
   byId('answer-form').reset();
   if (!question) {
@@ -782,9 +801,11 @@ byId('names-form').addEventListener('submit', event => {
   players = names;
   ages = selectedAges;
   avatars = playerSlots.slice(0, names.length).map(slot => byId('avatar-' + slot).value);
-  pairSolved = saved.players?.length === names.length && saved.players.every((name, index) => name === names[index])
-    && saved.ages?.every((age, index) => age === ages[index])
-    ? saved.solved ?? 0 : 0;
+  const samePlayers = saved.players?.length === names.length
+    && saved.players.every((name, index) => name === names[index])
+    && saved.ages?.every((age, index) => age === ages[index]);
+  pairSolved = samePlayers ? saved.solved ?? 0 : 0;
+  movementBreaks = samePlayers ? saved.movementBreaks ?? 0 : 0;
   questionIndex = pairSolved;
   saveTeam();
   updatePairBadges();
@@ -802,6 +823,14 @@ byId('change-team').addEventListener('click', () => {
   showStage('setup', 'Регистрация команды');
 });
 
+function dismissMovement() {
+  byId('movement-break').hidden = true;
+  byId('question').focus();
+}
+
+byId('movement-done').addEventListener('click', dismissMovement);
+byId('movement-skip').addEventListener('click', dismissMovement);
+
 byId('answer-form').addEventListener('submit', event => {
   event.preventDefault();
   const question = questionSet()[questionIndex];
@@ -812,6 +841,13 @@ byId('answer-form').addEventListener('submit', event => {
     if (help.hidden && question.hint) {
       help.hidden = false;
       help.open = true;
+      if (movementBreaks < 2) {
+        const idea = movementIdeas[(pairIndex + movementBreaks) % movementIdeas.length];
+        byId('movement-description').textContent = idea;
+        byId('movement-break').hidden = false;
+        movementBreaks += 1;
+        saveTeam();
+      }
     }
     byId('result').textContent = 'Пока не сходится. Обсудите ответ и попробуйте ещё раз.';
     return;
@@ -823,6 +859,7 @@ byId('answer-form').addEventListener('submit', event => {
   byId('pair-progress').value = pairSolved;
   byId('result').textContent = 'Верно!';
   byId('help').hidden = true;
+  byId('movement-break').hidden = true;
   byId('answer-form').hidden = true;
   byId('next-question').textContent = pairSolved === questionSet().length
     ? 'Узнать цифру команды' : 'Следующая загадка';
