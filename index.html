@@ -43,7 +43,12 @@ summary h2 { display: inline }
 .team-grid, .gift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 }
 .team-grid button { min-height: 64px }
 .name-grid { display: grid; gap: 10px; width: 100% }
-.name-grid input { width: 100% }
+.name-grid input, .name-grid select { width: 100% }
+select { font: inherit; color: white; background: #111527; border: 1px solid #7d84a9; border-radius: 12px; min-height: 46px; padding: 8px }
+#host-photo { display: block; width: 100%; max-height: 70vh; object-fit: contain; margin-top: 16px; border-radius: 14px; background: #111527 }
+#hide-photo { margin-top: 12px }
+#host-panel { margin-top: 18px }
+#photo-files { width: 100% }
 progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; margin: 10px 0 22px }
 #answer-form fieldset { margin: 0 }
 .gift-card { overflow: hidden; background: #262c4a; border: 1px solid #59618f; border-radius: 16px; text-align: center; margin: 0 }
@@ -78,10 +83,24 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <div class="name-grid">
 <label for="player-one">Имя первого игрока</label>
 <input id="player-one" maxlength="24" autocomplete="off" required>
+<label for="age-one">Возраст первого игрока</label>
+<select id="age-one" required>
+<option value="">Выберите возраст</option>
+<option value="junior">8–10 лет</option>
+<option value="middle">11–13 лет</option>
+<option value="senior">14–16 лет</option>
+</select>
 <label for="player-two">Имя второго игрока</label>
 <input id="player-two" maxlength="24" autocomplete="off" required>
+<label for="age-two">Возраст второго игрока</label>
+<select id="age-two" required>
+<option value="">Выберите возраст</option>
+<option value="junior">8–10 лет</option>
+<option value="middle">11–13 лет</option>
+<option value="senior">14–16 лет</option>
+</select>
 </div>
-<small>Можно ввести прозвища. Имена сохраняются только в этом браузере для подарочных карточек.</small>
+<small>Можно ввести прозвища. Имена и возрастная группа сохраняются только в этом браузере.</small>
 <button>Начать игру</button>
 <output id="names-result" aria-live="polite"></output>
 </form>
@@ -91,13 +110,11 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <div id="stage-pairs" hidden>
 <section aria-labelledby="title">
 <p id="turn" class="kicker"></p>
-<progress id="pair-progress" value="0" max="4" aria-label="Решено загадок"></progress>
+<progress id="pair-progress" value="0" max="6" aria-label="Решено загадок"></progress>
 <h2 id="title"></h2>
 <p id="question"></p>
 <details id="help"><summary>Подсказка</summary><p id="hint"></p></details>
 <form id="answer-form">
-<div id="numeric-answer"><label for="answer">Введите цифру</label>
-<input id="answer" inputmode="numeric" pattern="[0-9]" maxlength="1" autocomplete="off"></div>
 <fieldset id="choice-answer" hidden>
 <legend>Выберите ответ</legend>
 <div id="bonus-options"></div>
@@ -169,7 +186,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <div id="stage-gifts" hidden>
 <section>
 <h2>Ваши подарочные карточки</h2>
-<p>Покажите свои именные карточки ведущему, чтобы получить подарки.</p>
+<p>Покажите ведущему свои именные карточки. По номеру карточки он откроет фотографию вашего тайника.</p>
 <div id="gift-cards" class="gift-grid"></div>
 </section>
 </div>
@@ -186,43 +203,88 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 
 <details>
 <summary>Подготовка для ведущего</summary>
-<p>Пронумеруйте восемь подарков от 1 до 8. В финале на карточке каждого игрока появится номер его подарка. Для баскетбола приготовьте две миски и по бумажному шарику на команду. При одной миске команды бросают по очереди. Назначьте четырём парам номера от 1 до 4. Весь квест занимает примерно 35–45 минут.</p>
+<p>Спрячьте восемь подарков в разных местах и сфотографируйте каждое место. Загрузите восемь снимков в разделе «Для ведущего» на телефоне, с которого будете показывать тайники. Сайт сам перемешает фотографии. Номер на карточке игрока укажет на один из тайников. Для баскетбола приготовьте две миски и по бумажному шарику на команду. При одной миске команды бросают по очереди. Назначьте четырём парам номера от 1 до 4. Весь квест занимает примерно 40–50 минут.</p>
 <p>Игроки передают цифры друг другу вслух. На каждом этапе вводите общий код на тех телефонах, на которых будете играть дальше. Финал проведите на одном телефоне. После решения каждая пара вводит код подарков и показывает вам две именные карточки.</p>
+</details>
+<details id="host-panel">
+<summary>Для ведущего · фотографии тайников</summary>
+<p>Выберите ровно восемь фотографий мест, по одной на каждый подарок. Сайт один раз перемешает снимки и сохранит назначения в этом браузере. Повторный выбор восьми снимков заменит прежний набор и перемешает его заново.</p>
+<form id="photo-form">
+<label for="photo-files">Восемь снимков в формате JPEG, PNG или WebP</label>
+<input type="file" id="photo-files" accept="image/jpeg,image/png,image/webp" multiple required>
+<button>Сохранить и перемешать</button>
+</form>
+<output id="photo-status" aria-live="polite"></output>
+<form id="host-unlock-form">
+<label for="host-code">После финала введите код подарков</label>
+<input id="host-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+<button>Разрешить показ тайников</button>
+</form>
+<output id="host-status" aria-live="polite"></output>
+<form id="reveal-form" hidden>
+<label for="gift-number">Номер подарка с именной карточки игрока</label>
+<select id="gift-number" required>
+<option value="">Выберите номер</option>
+<option>1</option><option>2</option><option>3</option><option>4</option>
+<option>5</option><option>6</option><option>7</option><option>8</option>
+</select>
+<button>Показать место</button>
+</form>
+<img id="host-photo" alt="Место, где спрятан подарок" hidden>
+<button id="hide-photo" class="secondary" type="button" hidden>Скрыть фотографию</button>
 </details>
 </main>
 <script>
-const puzzles = [
-  { title: 'Очередь за тортом', question: 'Маша стоит первой. Саша стоит сразу за Лёшей. Даша стоит позже Саши. В очереди всего эти четыре человека. Какой по счёту стоит Даша?', hint: 'Лёша и Саша занимают два соседних места.', digit: '4' },
-  { title: 'Кто спрятал ключ?', question: 'Ключ спрятал кто-то один. Правду говорит только один человек.\n\n1. Аня: «Ключ спрятал Боря».\n2. Боря: «Я ключ не прятал».\n3. Вика: «Ключ спрятал кто-то из вас двоих».\n\nВведите номер того, кто спрятал ключ.', hint: 'Из первых двух фраз одна точно верна. Значит, Вика говорит неправду.', digit: '3' },
-  { title: 'Перепутанные коробки', question: 'В одной коробке только шоколадные конфеты, в другой только карамельки, в третьей оба вида. Все три наклейки перепутаны.\n\n№ 2 — «Шоколадные»\n№ 4 — «Карамельки»\n№ 6 — «Ассорти»\n\nИз какой коробки нужно достать одну конфету, чтобы определить содержимое всех трёх?', hint: 'Что точно не лежит в коробке с наклейкой «Ассорти»?', digit: '6' },
-  { title: 'Дай пять!', question: 'В комнате восемь игроков. Каждый дал пять каждому из остальных ровно один раз. Сколько раз дал пять один игрок?', hint: 'Сколько других людей видит перед собой один игрок?', digit: '7' },
-];
+const pairDigits = ['4', '3', '6', '7'];
+const ageLabels = { junior: '8–10 лет', middle: '11–13 лет', senior: '14–16 лет' };
 
-const bonuses = [
-  { question: 'Лена выше Иры, а Ира выше Оли. Кто ниже всех?', options: ['Лена', 'Ира', 'Оля'], correct: 2 },
-  { question: 'Что следующее в ряду 2, 4, 8, 16?', options: ['20', '24', '32'], correct: 2 },
-  { question: 'На столе 6 стаканов: первые 3 полные, остальные пустые. Как сделать так, чтобы полные и пустые чередовались, подняв только один стакан?', options: ['Перелить второй в пятый', 'Перелить первый в четвёртый', 'Перелить третий в шестой'], correct: 0 },
-  { question: 'У трёх братьев есть одна общая сестра. Сколько детей в семье?', options: ['3', '4', '6'], correct: 1 },
-];
+function task(question, answer, wrong, hint, variant) {
+  const candidates = [answer, ...wrong].map(String);
+  const rotate = variant % candidates.length;
+  const options = [...candidates.slice(rotate), ...candidates.slice(0, rotate)];
+  return { question, options, correct: options.indexOf(String(answer)), hint };
+}
 
-const extraPuzzles = [
-  [
-    { question: 'У Алисы 5 жетонов. Она отдаёт Боре 2. После этого жетонов у них поровну. Сколько жетонов было у Бори сначала?', options: ['1', '2', '3'], correct: 0, hint: 'У Алисы после обмена осталось 3 жетона.' },
-    { question: 'Два дня назад была пятница. Какой день будет завтра?', options: ['Воскресенье', 'Понедельник', 'Вторник'], correct: 1, hint: 'Сначала назовите сегодняшний день.' },
+const tasksByAge = {
+  junior: [
+    (n, v) => task('У рыжей кошки ' + n + ' игрушек. У серой на две больше. Сколько игрушек у серой?', n + 2, [n + 1, n + 3], 'Начните с числа игрушек рыжей кошки.', v),
+    (n, v) => task('Продолжи ряд: ' + [n, n + 2, n + 4, n + 6].join(', ') + ', …', n + 8, [n + 7, n + 9], 'На сколько увеличивается каждое число?', v),
+    (n, v) => task('В очереди за игрой перед тобой ' + n + ' детей, а за тобой двое. Сколько детей в очереди вместе с тобой?', n + 3, [n + 2, n + 4], 'Посчитай ребят спереди и сзади, потом вспомни про себя.', v),
+    (n, v) => task('По кругу раскладывают карточки: круг, звезда, круг, звезда. Какая карточка будет на месте № ' + (n + 5) + ', если продолжать узор с первого круга?', (n + 5) % 2 ? 'Круг' : 'Звезда', [(n + 5) % 2 ? 'Звезда' : 'Круг', 'Треугольник'], 'Нечётные места занимает один знак, чётные — другой.', v),
+    (n, v) => task('На одной полке ' + (2 * n) + ' игр. На другой вдвое меньше. Сколько игр на двух полках вместе?', 3 * n, [2 * n, 4 * n], 'Подели количество игр на первой полке пополам.', v),
+    (n, v) => {
+      const toys = ['кот', 'пёс', 'заяц'];
+      const first = toys[n % 3];
+      const last = toys[(n + 1) % 3];
+      const middle = toys[(n + 2) % 3];
+      return task('В ряд посадили три игрушки: кота, пса и зайца. Первым сидит ' + first
+        + '. Последним сидит ' + last + '. Кто сидит посередине?', middle, [first, last],
+        'Вычеркни тех, чьи места уже известны.', v);
+    },
   ],
-  [
-    { question: 'У вас три монеты. Две из них по 5 рублей. Вместе они стоят 20 рублей. Какого достоинства третья монета?', options: ['2 рубля', '5 рублей', '10 рублей'], correct: 2, hint: 'Сложите две известные монеты и вычтите сумму из 20.' },
-    { question: 'На сколько частей разделится длинная лента после трёх разрезов в разных местах? Ленту не складывают.', options: ['3', '4', '6'], correct: 1, hint: 'Каждый разрез прибавляет одну часть.' },
+  middle: [
+    (n, v) => task('Из ' + n + ' разных шапок и трёх разных шарфов нужно выбрать одну шапку и один шарф. Сколько разных пар можно собрать?', 3 * n, [n + 3, 2 * n], 'Сколько вариантов шарфа с каждой шапкой?', v),
+    (n, v) => task('Продолжи ряд: ' + [n, n + 1, n + 3, n + 6, n + 10].join(', ') + ', …', n + 15, [n + 14, n + 16], 'Посмотри, как меняется разность соседних чисел.', v),
+    (n, v) => task('Из листа бумаги вырезали ' + n + ' полосок. Каждую разрезали пополам, затем половину получившихся кусочков разрезали пополам ещё раз. Сколько кусочков стало?', 3 * n, [2 * n, 4 * n], 'После второго шага кусочков вдвое больше полосок. Каждый следующий разрез добавляет один кусочек.', v),
+    (n, v) => task('Часы отбивают ' + (n + 1) + ' ударов за ' + (n * 2) + ' секунд от первого удара до последнего. За сколько секунд они отобьют ' + (n + 3) + ' удара в том же темпе?', 2 * (n + 2), [2 * (n + 1), 2 * (n + 3)], 'Промежутков между ударами на один меньше, чем ударов.', v),
+    (n, v) => task('Есть ' + n + ' разных открыток. Из каждой пары открыток составляют один набор. Сколько наборов можно составить, если порядок открыток в наборе роли не играет?', n * (n - 1) / 2, [n * (n - 1), n * (n - 1) / 2 + 1], 'Сначала посчитай наборы с порядком, затем убери повторы.', v),
+    (n, v) => task('В мешке ' + (n + 1) + ' красных, ' + n + ' синих и два зелёных жетона. Сколько жетонов минимум нужно достать вслепую, чтобы среди них точно были два цвета?', n + 2, [n + 1, n + 3], 'Что произойдёт, если первыми попадутся все жетоны самого многочисленного цвета?', v),
   ],
-  [
-    { question: 'В темноте лежат синие и красные носки. Сколько минимум носков нужно взять, чтобы точно нашлись два одного цвета?', options: ['2', '3', '4'], correct: 1, hint: 'Представьте, что первые два носка разного цвета.' },
-    { question: 'Часы отбивают 4 удара. Между первым и последним проходит 6 секунд. Сколько секунд между первым и последним из 6 ударов при том же темпе?', options: ['8', '10', '12'], correct: 1, hint: 'Между четырьмя ударами три промежутка.' },
+  senior: [
+    (n, v) => task('Есть ' + n + ' разных людей. Сколькими способами можно выбрать председателя и двух равноправных помощников? Один человек занимает только одну роль.', n * (n - 1) * (n - 2) / 2, [n * (n - 1) * (n - 2), n * (n - 1) * (n - 2) / 6], 'Сначала выбери председателя, потом пару помощников без учёта порядка.', v),
+    (n, v) => task('Из урны с ' + n + ' белыми и двумя чёрными шарами достают два шара без возврата. Сколько различных пар отдельных шаров содержат хотя бы один чёрный? Шары одного цвета различимы.', 2 * n + 1, [2 * n, n + 2], 'Сложи пары с одним чёрным шаром и пару с двумя чёрными.', v),
+    (n, v) => task('От 1 до ' + (n * 6) + ' включительно сколько чисел делится на 2 или на 3?', 4 * n, [5 * n, 3 * n], 'Кратные 6 попадут в оба списка. Посчитай их один раз.', v),
+    (n, v) => {
+      const names = ['Рита', 'Саша', 'Вика', 'Илья'];
+      const [a, b, c, d] = names.map((_, index) => names[(index + n) % names.length]);
+      return task('Четыре игрока заняли разные места. ' + a + ' выше, чем ' + c + '. '
+        + b + ' ниже, чем ' + d + ', но выше, чем ' + a + '. Кто занял второе место?',
+        b, [a, d], 'Сначала выстрой цепочку из трёх игроков, затем добавь четвёртого.', v);
+    },
+    (n, v) => task('В турнире ' + n + ' участников. Каждый играет с каждым ровно один раз. После турнира добавили ещё двоих, и они сыграли все недостающие матчи. Сколько новых матчей понадобилось?', 2 * n + 1, [2 * n, 2 * (n + 2)], 'Два новичка играют с каждым старым участником и друг с другом.', v),
+    (n, v) => task('Код состоит из трёх разных цифр от 1 до ' + n + '. Первая цифра должна быть больше третьей. Сколько допустимых кодов?', n * (n - 1) * (n - 2) / 2, [n * (n - 1) * (n - 2), n * (n - 1) / 2], 'У каждого кода есть пара с переставленными первой и третьей цифрами. В каждой паре подходит один вариант.', v),
   ],
-  [
-    { question: 'Три коробки весят по 2 кг, а одна весит столько же, сколько все три вместе. Каков вес четырёх коробок?', options: ['6 кг', '8 кг', '12 кг'], correct: 2, hint: 'Посчитайте вес первых трёх коробок дважды.' },
-    { question: 'Я двузначное число. Мои цифры в сумме дают 9. Цифра десятков на 3 больше цифры единиц. Какое я число?', options: ['36', '63', '72'], correct: 1, hint: 'Сначала исключите варианты, где единицы больше десятков.' },
-  ],
-];
+};
 
 const symbols = {
   star: ['⭐', 'Звезда'], moon: ['🌙', 'Луна'], key: ['🔑', 'Ключ'],
@@ -251,9 +313,10 @@ const pairButtons = [...byId('pair-picker').querySelectorAll('button')];
 const teamButtons = [...byId('team-picker').querySelectorAll('button')];
 let pairIndex = 0;
 let players = [];
+let ages = [];
 let questionIndex = 0;
 let pairSolved = 0;
-const storagePrefix = 'birthday-quest-v3:team:';
+const storagePrefix = 'birthday-quest-v4:team:';
 
 function savedTeam() {
   try {
@@ -265,7 +328,7 @@ function savedTeam() {
 
 function saveTeam() {
   try {
-    localStorage.setItem(storagePrefix + pairIndex, JSON.stringify({ players, solved: pairSolved }));
+    localStorage.setItem(storagePrefix + pairIndex, JSON.stringify({ players, ages, solved: pairSolved }));
   } catch {
     // The game still works if browser storage is unavailable.
   }
@@ -282,13 +345,21 @@ function selectPair(index) {
   const saved = savedTeam();
   byId('player-one').value = saved.players?.[0] ?? '';
   byId('player-two').value = saved.players?.[1] ?? '';
+  byId('age-one').value = saved.ages?.[0] ?? '';
+  byId('age-two').value = saved.ages?.[1] ?? '';
   byId('names-result').textContent = '';
   byId('names-form').hidden = false;
   byId('player-one').focus();
 }
 
 function questionSet() {
-  return [puzzles[pairIndex], bonuses[pairIndex], ...extraPuzzles[pairIndex]];
+  return Array.from({ length: 6 }, (_, index) => {
+    const player = index % 2;
+    const variant = pairIndex * 2 + player;
+    const n = 3 + variant;
+    const template = (index + pairIndex * 2) % 6;
+    return tasksByAge[ages[player]][template](n, variant + index);
+  });
 }
 
 function renderQuestion() {
@@ -302,19 +373,16 @@ function renderQuestion() {
   byId('result').textContent = '';
   byId('answer-form').reset();
   if (!question) {
-    byId('turn').textContent = 'Все четыре загадки решены';
-    byId('title').textContent = 'Цифра команды — ' + puzzles[pairIndex].digit;
+    byId('turn').textContent = 'Все шесть загадок решены';
+    byId('title').textContent = 'Цифра команды — ' + pairDigits[pairIndex];
     byId('question').textContent = 'Сообщите цифру остальным. Соберите код по порядку номеров команд.';
     return;
   }
   byId('turn').textContent = 'Загадка ' + (questionIndex + 1) + ' из ' + questions.length
-    + ' · ход игрока «' + players[questionIndex % 2] + '»';
+    + ' · ход игрока «' + players[questionIndex % 2] + '» · ' + ageLabels[ages[questionIndex % 2]];
   byId('title').textContent = question.title ?? 'Логическая задача';
   byId('question').textContent = question.question;
   byId('hint').textContent = question.hint ?? '';
-  byId('numeric-answer').hidden = Boolean(question.options);
-  byId('answer').disabled = Boolean(question.options);
-  byId('answer').required = !question.options;
   byId('choice-answer').hidden = !question.options;
   byId('bonus-options').replaceChildren(...(question.options ?? []).map((option, position) => {
     const label = document.createElement('label');
@@ -391,8 +459,17 @@ byId('names-form').addEventListener('submit', event => {
     byId('names-result').textContent = 'Введите имя каждого игрока.';
     return;
   }
+  const selectedAges = [byId('age-one').value, byId('age-two').value];
+  if (selectedAges.some(age => !Object.hasOwn(tasksByAge, age))) {
+    byId('names-result').textContent = 'Выберите возраст для обоих игроков.';
+    return;
+  }
+  const saved = savedTeam();
   players = names;
-  pairSolved = savedTeam().solved ?? 0;
+  ages = selectedAges;
+  pairSolved = saved.players?.every((name, index) => name === names[index])
+    && saved.ages?.every((age, index) => age === ages[index])
+    ? saved.solved ?? 0 : 0;
   questionIndex = pairSolved;
   saveTeam();
   renderQuestion();
@@ -410,10 +487,8 @@ byId('change-team').addEventListener('click', () => {
 byId('answer-form').addEventListener('submit', event => {
   event.preventDefault();
   const question = questionSet()[questionIndex];
-  const answer = question.options
-    ? new FormData(event.currentTarget).get('bonus')
-    : byId('answer').value;
-  if (answer !== String(question.options ? question.correct : question.digit)) {
+  const answer = new FormData(event.currentTarget).get('bonus');
+  if (answer !== String(question.correct)) {
     byId('result').textContent = 'Пока не сходится. Обсудите ответ и попробуйте ещё раз.';
     return;
   }
@@ -435,7 +510,7 @@ byId('next-question').addEventListener('click', () => {
 
 byId('code-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (byId('code').value === puzzles.map(puzzle => puzzle.digit).join('')) {
+  if (byId('code').value === pairDigits.join('')) {
     selectTeam(pairIndex < 2 ? 0 : 1);
     showStage('teams', 'Этап 2 из 3 · Две команды');
   } else {
@@ -536,8 +611,123 @@ byId('gift-form').addEventListener('submit', event => {
   showStage('gifts', 'Финал · Подарки');
 });
 
+let photoDatabase;
+let hostPhotos = [];
+let shownPhotoUrl;
+
+function openPhotoDatabase() {
+  photoDatabase ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open('birthday-quest-host', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('photos');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return photoDatabase;
+}
+
+async function photoRecord(mode, photos) {
+  const database = await openPhotoDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction('photos', mode);
+    const store = transaction.objectStore('photos');
+    const request = mode === 'readwrite'
+      ? store.put(photos, 'assignment')
+      : store.get('assignment');
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = () => reject(transaction.error ?? request.error);
+  });
+}
+
+function shuffledImages(files, random = Math.random) {
+  const images = [...files];
+  for (let index = images.length - 1; index > 0; index -= 1) {
+    const partner = Math.floor(random() * (index + 1));
+    [images[index], images[partner]] = [images[partner], images[index]];
+  }
+  return images;
+}
+
+function hideHostPhoto() {
+  byId('host-photo').hidden = true;
+  byId('host-photo').removeAttribute('src');
+  byId('hide-photo').hidden = true;
+  if (shownPhotoUrl) {
+    URL.revokeObjectURL(shownPhotoUrl);
+    shownPhotoUrl = undefined;
+  }
+}
+
+async function loadPhotos() {
+  try {
+    hostPhotos = await photoRecord('readonly') ?? [];
+    if (hostPhotos.length === 8) {
+      byId('photo-status').textContent = 'Восемь тайников сохранены на этом устройстве.';
+    }
+  } catch {
+    byId('photo-status').textContent = 'В этом браузере недоступно локальное хранилище фотографий.';
+  }
+}
+
+byId('photo-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const files = [...byId('photo-files').files];
+  const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (files.length !== 8 || files.some(file => !imageTypes.includes(file.type) || file.size === 0)) {
+    byId('photo-status').textContent = 'Выберите ровно восемь фотографий JPEG, PNG или WebP.';
+    return;
+  }
+  const button = event.currentTarget.querySelector('button');
+  button.disabled = true;
+  try {
+    const images = shuffledImages(files);
+    await photoRecord('readwrite', images);
+    hostPhotos = images;
+    hideHostPhoto();
+    byId('reveal-form').hidden = true;
+    byId('host-unlock-form').reset();
+    byId('host-status').textContent = '';
+    byId('photo-status').textContent = 'Восемь снимков перемешаны и сохранены. Распределение готово.';
+  } catch {
+    byId('photo-status').textContent = 'Не удалось сохранить снимки. Попробуйте выбрать уменьшенные фотографии.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId('host-unlock-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (hostPhotos.length !== 8) {
+    byId('host-status').textContent = 'Сначала сохраните восемь снимков на этом устройстве.';
+    return;
+  }
+  if (byId('host-code').value !== giftCode) {
+    byId('host-status').textContent = 'Проверьте код, полученный в финале.';
+    return;
+  }
+  byId('reveal-form').hidden = false;
+  byId('host-status').textContent = 'Можно показывать тайники по одному.';
+});
+
+byId('reveal-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const number = Number(byId('gift-number').value);
+  const photo = hostPhotos[number - 1];
+  if (!photo || byId('reveal-form').hidden) return;
+  hideHostPhoto();
+  shownPhotoUrl = URL.createObjectURL(photo);
+  byId('host-photo').src = shownPhotoUrl;
+  byId('host-photo').alt = 'Тайник подарка № ' + number;
+  byId('host-photo').hidden = false;
+  byId('hide-photo').hidden = false;
+});
+byId('hide-photo').addEventListener('click', hideHostPhoto);
+byId('host-panel').addEventListener('toggle', () => {
+  if (!byId('host-panel').open) hideHostPhoto();
+});
+
 selectTeam(0);
 renderFinal();
+loadPhotos();
 </script>
 </body>
 </html>
