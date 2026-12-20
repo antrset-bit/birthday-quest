@@ -223,7 +223,10 @@ byId('photo-form').addEventListener('submit', async event => {
   button.disabled = true;
   busy = true;
   try {
-    const images = shuffledImages(files);
+    const images = await Promise.all(shuffledImages(files).map(async file => ({
+      bytes: await file.arrayBuffer(),
+      type: file.type,
+    })));
     await photoRecord('readwrite', 'assignment', images);
     hostPhotos = images;
     progress = emptyProgress();
@@ -273,7 +276,8 @@ byId('reveal-form').addEventListener('submit', event => {
   }
   hideHostPhoto();
   shownGift = number;
-  shownPhotoUrl = URL.createObjectURL(photo);
+  const image = photo instanceof Blob ? photo : new Blob([photo.bytes], { type: photo.type });
+  shownPhotoUrl = URL.createObjectURL(image);
   byId('host-status').textContent = 'Тайник подарка № ' + number + '.';
   byId('host-photo').src = shownPhotoUrl;
   byId('host-photo').alt = 'Тайник подарка № ' + number;
