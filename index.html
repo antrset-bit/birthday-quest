@@ -22,6 +22,8 @@ p { white-space: pre-line }
 #stage-status { margin: 0; overflow-wrap: anywhere }
 #stage-status:focus { outline-offset: 4px }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px }
+.toolbar-actions { display: flex; gap: 6px; flex-wrap: wrap }
+.toolbar-actions button { padding-inline: 9px; font-size: .9rem }
 .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 0; margin: 0 0 15px; list-style: none }
 .stages li { padding: 10px 6px; border-top: 2px solid #495763; color: var(--muted); background: #141d25; text-align: center; font-size: .86rem; font-weight: 650 }
 .stages [aria-current=step] { border-color: var(--accent); color: var(--accent); background: #ffb05118 }
@@ -122,7 +124,10 @@ progress { display: block; width: 100%; height: 12px; accent-color: var(--accent
 <header class="hero"><h1>Операция <span>«Торт»</span></h1></header>
 <div class="toolbar">
 <p id="stage-status" class="kicker" tabindex="-1">Регистрация команды</p>
+<div class="toolbar-actions">
+<button id="sound-toggle" class="secondary" type="button" aria-label="Звуки игры" aria-pressed="true" hidden>Звук вкл.</button>
 <button id="change-team" class="secondary" type="button" hidden>Сменить номер команды</button>
+</div>
 </div>
 <ol id="stage-track" class="stages" aria-label="Этапы квеста">
 <li id="step-pairs">Загадки</li>
@@ -415,6 +420,79 @@ const giftCode = '5814';
 const solution = ['star', 'moon', 'key', 'cake', 'ball', 'bolt', 'heart', 'gift'];
 
 const byId = id => document.getElementById(id);
+const audioEngine = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+const soundKey = 'birthday-quest:sound';
+const tones = {
+  correct: { wave: 'sine', notes: [[523, 0, .09], [784, .08, .13]] },
+  wrong: { wave: 'triangle', notes: [[248, 0, .10], [175, .095, .14]] },
+  finale: { wave: 'sine', notes: [[523, 0, .11], [659, .09, .11], [880, .18, .19]] },
+};
+let soundOn = true;
+let audioContext;
+let lastCue = -Infinity;
+try {
+  soundOn = localStorage.getItem(soundKey) !== 'off';
+} catch {
+  // Audio can be toggled for the current page without browser storage.
+}
+
+function renderSoundToggle() {
+  const button = byId('sound-toggle');
+  button.hidden = !audioEngine;
+  button.setAttribute('aria-pressed', soundOn);
+  button.textContent = soundOn ? 'Звук вкл.' : 'Звук выкл.';
+}
+
+function playFeedback(event) {
+  if (!audioEngine || !soundOn) return;
+  try {
+    audioContext ??= new audioEngine();
+    const context = audioContext;
+    const play = () => {
+      if (!soundOn || context.state !== 'running') return;
+      const start = context.currentTime;
+      if (start - lastCue < .1) return;
+      lastCue = start;
+      const { wave, notes } = tones[event];
+      for (const [frequency, offset, duration] of notes) {
+        const beginning = start + offset;
+        const end = beginning + duration;
+        const oscillator = context.createOscillator();
+        const envelope = context.createGain();
+        oscillator.type = wave;
+        oscillator.frequency.setValueAtTime(frequency, beginning);
+        envelope.gain.setValueAtTime(.001, beginning);
+        envelope.gain.exponentialRampToValueAtTime(.075, beginning + .016);
+        envelope.gain.exponentialRampToValueAtTime(.001, end);
+        oscillator.connect(envelope);
+        envelope.connect(context.destination);
+        oscillator.start(beginning);
+        oscillator.stop(end + .01);
+        oscillator.onended = () => {
+          oscillator.disconnect();
+          envelope.disconnect();
+        };
+      }
+    };
+    if (context.state === 'running') play();
+    else context.resume().then(play).catch(() => {});
+  } catch {
+    // Sound is optional. Visual feedback works when audio is unavailable.
+  }
+}
+
+byId('sound-toggle').addEventListener('click', () => {
+  soundOn = !soundOn;
+  try {
+    localStorage.setItem(soundKey, soundOn ? 'on' : 'off');
+  } catch {
+    // The button still controls audio on this page.
+  }
+  renderSoundToggle();
+  if (soundOn) playFeedback('correct');
+});
+renderSoundToggle();
+
 const pairButtons = [...byId('pair-picker').querySelectorAll('button')];
 const teamButtons = [...byId('team-picker').querySelectorAll('button')];
 let pairIndex = 0;
@@ -729,6 +807,7 @@ byId('answer-form').addEventListener('submit', event => {
   const question = questionSet()[questionIndex];
   const answer = new FormData(event.currentTarget).get('bonus');
   if (answer !== String(question.correct)) {
+    playFeedback('wrong');
     const help = byId('help');
     if (help.hidden && question.hint) {
       help.hidden = false;
@@ -737,6 +816,7 @@ byId('answer-form').addEventListener('submit', event => {
     byId('result').textContent = 'Пока не сходится. Обсудите ответ и попробуйте ещё раз.';
     return;
   }
+  playFeedback('correct');
   pairSolved = questionIndex + 1;
   saveTeam();
   updatePairBadges();
@@ -785,12 +865,14 @@ byId('show-sequence').addEventListener('click', () => {
 
 function recordMemory(symbol) {
   if (symbol !== activeMemory()[memoryStep]) {
+    playFeedback('wrong');
     resetMemory();
     byId('memory-result').textContent = 'Порядок сбился. Покажите значки ещё раз и попробуйте вместе.';
     return;
   }
   memoryStep += 1;
   if (memoryStep === activeMemory().length) {
+    playFeedback('correct');
     memoryPassed = true;
     contestProgress[teamIndex].memory = true;
     saveContests();
@@ -863,6 +945,7 @@ byId('check-final').addEventListener('click', () => {
     return;
   }
   const solved = finalOrder.every((symbol, index) => symbol === solution[index]);
+  playFeedback(solved ? 'finale' : 'wrong');
   byId('open-earned-gifts').hidden = !solved;
   byId('final').textContent = solved
     ? 'Тайник открыт! Назовите код подарков ' + giftCode + '. Каждая команда вводит его на своём телефоне в разделе «Подарки после финала».'
@@ -921,6 +1004,7 @@ byId('guest-reset').addEventListener('click', () => {
       localStorage.removeItem(storagePrefix + index);
     }
     localStorage.removeItem(contestKey);
+    localStorage.removeItem(soundKey);
     window.location.reload();
   } catch {
     byId('guest-reset-status').textContent = 'Этот браузер не разрешил сбросить сохранённый прогресс.';
