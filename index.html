@@ -122,7 +122,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: #e6ff87; mar
 <progress id="pair-progress" value="0" max="6" aria-label="Решено загадок"></progress>
 <h2 id="title"></h2>
 <p id="question"></p>
-<details id="help"><summary>Подсказка</summary><p id="hint"></p></details>
+<details id="help" hidden><summary>Подсказка</summary><p id="hint"></p></details>
 <form id="answer-form">
 <fieldset id="choice-answer" hidden>
 <legend>Выберите ответ</legend>
@@ -361,7 +361,7 @@ function renderQuestion() {
   byId('pair-progress').value = pairSolved;
   byId('answer-form').hidden = !question;
   byId('next-question').hidden = true;
-  byId('help').hidden = !question?.hint;
+  byId('help').hidden = true;
   byId('help').open = false;
   byId('result').textContent = '';
   byId('answer-form').reset();
@@ -489,6 +489,11 @@ byId('answer-form').addEventListener('submit', event => {
   const question = questionSet()[questionIndex];
   const answer = new FormData(event.currentTarget).get('bonus');
   if (answer !== String(question.correct)) {
+    const help = byId('help');
+    if (help.hidden && question.hint) {
+      help.hidden = false;
+      help.open = true;
+    }
     byId('result').textContent = 'Пока не сходится. Обсудите ответ и попробуйте ещё раз.';
     return;
   }
@@ -496,6 +501,7 @@ byId('answer-form').addEventListener('submit', event => {
   saveTeam();
   byId('pair-progress').value = pairSolved;
   byId('result').textContent = 'Верно!';
+  byId('help').hidden = true;
   byId('answer-form').hidden = true;
   byId('next-question').textContent = pairSolved === questionSet().length
     ? 'Узнать цифру команды' : 'Следующая загадка';
