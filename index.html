@@ -315,6 +315,12 @@ progress { display: block; width: 100%; height: 12px; accent-color: var(--accent
 <output id="gift-result" aria-live="polite"></output>
 </details>
 
+<details id="guest-reset-panel">
+<summary>Сброс прогресса на этом телефоне</summary>
+<p>Можно удалить сохранённые имена, аватары и результаты всех команд на этом устройстве.</p>
+<button id="guest-reset" class="secondary" type="button">Сбросить прогресс</button>
+<output id="guest-reset-status" aria-live="polite"></output>
+</details>
 </main>
 <script>
 const pairDigits = ['4', '3', '6', '7'];
@@ -574,6 +580,7 @@ function showStage(stage, title) {
   const inGame = stage !== 'setup' && stage !== 'gifts';
   byId('gift-entry').hidden = !inGame;
   byId('change-team').hidden = stage === 'setup';
+  byId('guest-reset-panel').hidden = stage !== 'setup';
   document.body.dataset.stage = stage;
   const order = ['pairs', 'teams', 'final'];
   const current = stage === 'gifts' ? order.length : order.indexOf(stage);
@@ -907,6 +914,19 @@ for (const slot of playerSlots) {
     return option;
   }));
 }
+byId('guest-reset').addEventListener('click', () => {
+  if (!window.confirm('Удалить имена, аватары и прогресс всех команд из этого браузера?')) return;
+  try {
+    for (let index = 0; index < pairButtons.length; index += 1) {
+      localStorage.removeItem(storagePrefix + index);
+    }
+    localStorage.removeItem(contestKey);
+    window.location.reload();
+  } catch {
+    byId('guest-reset-status').textContent = 'Этот браузер не разрешил сбросить сохранённый прогресс.';
+  }
+});
+
 selectTeam(0);
 renderFinal();
 updatePairBadges();
