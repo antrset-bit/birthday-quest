@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Операция «Торт»</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; padding: 8vh 20px; background: radial-gradient(ellipse at top, #252b55, #101222 65%); color: #f9f8ff; font: 1.05rem/1.55 system-ui, sans-serif }
+main { max-width: 580px; margin: auto }
+h1 { font-size: clamp(2.6rem, 9vw, 4.5rem); line-height: 1; letter-spacing: -.06em; margin: 0 0 20px }
+h1 span { color: #e6ff87 }
+h2 { margin: 0; line-height: 1.2 }
+p { white-space: pre-line }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 24px 0 12px }
+button, input { font: inherit; border-radius: 12px; padding: 11px 12px; min-height: 46px }
+button { border: 0; cursor: pointer; color: #181d21; background: #e6ff87; font-weight: 700 }
+nav button { background: #303553; color: white; font-size: .9rem; padding-inline: 5px }
+nav button[aria-pressed=true] { background: #e6ff87; color: #171b26 }
+section { padding: clamp(18px, 5vw, 32px); background: #1b2038; border: 1px solid #444a6b; border-radius: 22px; margin-bottom: 14px }
+form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px }
+label { width: 100% }
+input { flex: 1; width: 100px; color: white; background: #111527; border: 1px solid #7d84a9 }
+details { margin-top: 12px }
+summary { cursor: pointer; color: #d3ddff }
+output { display: block; color: #e6ff87; margin-top: 10px }
+output:empty { margin: 0 }
+</style>
+</head>
+<body>
+<main>
+<h1>Операция <span>«Торт»</span></h1>
+<p>Разбейтесь на четыре пары. Каждая пара выбирает свой номер, решает задачу и сообщает команде одну цифру. Соберите код в порядке номеров пар.</p>
+<nav aria-label="Выбор пары">
+<button type="button" aria-pressed="true">Пара 1</button>
+<button type="button" aria-pressed="false">Пара 2</button>
+<button type="button" aria-pressed="false">Пара 3</button>
+<button type="button" aria-pressed="false">Пара 4</button>
+</nav>
+<section aria-labelledby="title">
+<h2 id="title"></h2>
+<p id="question"></p>
+<details id="help"><summary>Подсказка</summary><p id="hint"></p></details>
+<form id="answer-form">
+<label for="answer">Цифра вашей пары</label>
+<input id="answer" inputmode="numeric" pattern="[0-9]" maxlength="1" required autocomplete="off">
+<button>Проверить</button>
+</form>
+<output id="result" aria-live="polite"></output>
+</section>
+<section>
+<h2>Код команды</h2>
+<form id="code-form">
+<label for="code">Четыре цифры по порядку</label>
+<input id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+<button>Открыть</button>
+</form>
+<output id="final" aria-live="polite"></output>
+</section>
+</main>
+<script>
+const puzzles = [
+  { title: 'Очередь за тортом', question: 'Маша стоит первой. Саша стоит сразу за Лёшей. Даша стоит позже Саши. В очереди всего эти четыре человека. Какой по счёту стоит Даша?', hint: 'Лёша и Саша занимают два соседних места.', digit: '4' },
+  { title: 'Кто спрятал ключ?', question: 'Ключ спрятал кто-то один. Правду говорит только один человек.\n\n1. Аня: «Ключ спрятал Боря».\n2. Боря: «Я ключ не прятал».\n3. Вика: «Ключ спрятала Аня».\n\nВведите номер того, кто спрятал ключ.', hint: 'Из первых двух фраз одна точно верна. Значит, Вика говорит неправду.', digit: '3' },
+  { title: 'Перепутанные коробки', question: 'В одной коробке только шоколадные конфеты, в другой только карамельки, в третьей оба вида. Все три наклейки перепутаны.\n\n№ 2 — «Шоколадные»\n№ 4 — «Карамельки»\n№ 6 — «Ассорти»\n\nИз какой коробки нужно достать одну конфету, чтобы определить содержимое всех трёх?', hint: 'Что точно не лежит в коробке с наклейкой «Ассорти»?', digit: '6' },
+  { title: 'Дай пять!', question: 'В комнате восемь игроков. Каждый дал пять каждому из остальных ровно один раз. Сколько раз дал пять один игрок?', hint: 'Сколько других людей видит перед собой один игрок?', digit: '7' },
+];
+
+const byId = id => document.getElementById(id);
+const pairButtons = [...document.querySelectorAll('nav button')];
+let currentPuzzle;
+
+function selectPair(index) {
+  currentPuzzle = puzzles[index];
+  pairButtons.forEach((button, position) => button.setAttribute('aria-pressed', position === index));
+  for (const field of ['title', 'question', 'hint']) {
+    byId(field).textContent = currentPuzzle[field];
+  }
+  byId('help').open = false;
+  byId('answer-form').reset();
+  byId('result').textContent = '';
+}
+
+pairButtons.forEach((button, index) => button.addEventListener('click', () => selectPair(index)));
+byId('answer-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const correct = byId('answer').value === currentPuzzle.digit;
+  byId('result').textContent = correct
+    ? 'Верно! Сообщите свою цифру команде.'
+    : 'Попробуйте ещё раз. Можно открыть подсказку.';
+});
+
+byId('code-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const code = puzzles.map(puzzle => puzzle.digit).join('');
+  byId('final').textContent = byId('code').value === code
+    ? 'Код принят! Первая бумажная подсказка ждёт на стуле.'
+    : 'Проверьте цифры с каждой парой. Вводите их по порядку с первой по четвёртую.';
+});
+
+selectPair(0);
+</script>
+</body>
+</html>
