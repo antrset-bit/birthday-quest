@@ -37,6 +37,8 @@ button:disabled { opacity: .5; cursor: default }
 #champion-title { color: #ffb051; overflow-wrap: anywhere }
 #round-action { min-height: 54px }
 #round-message { min-height: 3em }
+#reset-panel { border: 1px solid #364450; padding: 14px; border-radius: 6px }
+.reset-buttons { display: flex; flex-wrap: wrap; gap: 8px }
 a { color: #ffb051 }
 li { margin-block: 8px }
 #photo-files { width: 100%; max-width: 100%; padding-inline: 8px }
@@ -125,6 +127,15 @@ li { margin-block: 8px }
 </form>
 </div>
 </section>
+<details id="reset-panel">
+<summary>Сброс игры</summary>
+<p>Для повторной игры с теми же тайниками сбросьте отметки и результаты. Полный сброс удалит фотографии, отметки, результаты и сохранённый прогресс гостевых команд в этом браузере.</p>
+<div class="reset-buttons">
+<button id="reset-progress" class="secondary" type="button">Сбросить отметки и суперфинал</button>
+<button id="reset-all" class="secondary" type="button">Полный сброс</button>
+</div>
+<output id="reset-status" aria-live="polite"></output>
+</details>
 </main>
 <script>
 const giftCode = '5814';
@@ -420,6 +431,64 @@ byId('champion-form').addEventListener('submit', async event => {
   renderTracker();
 });
 
+async function resetHost(full) {
+  if (!ready || busy) return;
+  const question = full
+    ? 'Удалить фотографии, отметки, результаты и прогресс команд из этого браузера?'
+    : 'Сбросить отметки о подарках и результаты суперфинала? Распределение фотографий сохранится.';
+  if (!window.confirm(question)) return;
+
+  busy = true;
+  byId('reset-progress').disabled = true;
+  byId('reset-all').disabled = true;
+  byId('reset-status').textContent = '';
+  try {
+    if (full) {
+      // Saving an empty assignment clears the photo and progress records together.
+      await photoRecord('readwrite', 'assignment', []);
+      hostPhotos = [];
+      byId('photo-form').reset();
+      byId('photo-status').textContent = 'Фотографии удалены из этого браузера.';
+    } else {
+      await photoRecord('readwrite', 'progress', emptyProgress());
+    }
+
+    progress = emptyProgress();
+    startedAt = null;
+    unlocked = false;
+    hideHostPhoto();
+    byId('host-unlock-form').reset();
+    byId('host-status').textContent = '';
+    byId('reveal-form').reset();
+    byId('reveal-form').hidden = true;
+    byId('progress-error').textContent = '';
+    byId('super-error').textContent = '';
+    renderTracker();
+
+    byId('reset-status').textContent = full
+      ? 'Полный сброс выполнен на этом устройстве.'
+      : 'Отметки и результаты сброшены. Фотографии и их номера сохранены.';
+    if (full) {
+      try {
+        for (let index = 0; index < 4; index += 1) {
+          localStorage.removeItem('birthday-quest-v4:team:' + index);
+        }
+        localStorage.removeItem('birthday-quest:contest-progress');
+      } catch {
+        byId('reset-status').textContent = 'Фотографии и результаты удалены. Очистить гостевой прогресс браузер не разрешил.';
+      }
+    }
+  } catch {
+    byId('reset-status').textContent = 'Сброс не выполнен. Попробуйте ещё раз.';
+  } finally {
+    busy = false;
+    byId('reset-progress').disabled = false;
+    byId('reset-all').disabled = false;
+  }
+}
+
+byId('reset-progress').addEventListener('click', () => resetHost(false));
+byId('reset-all').addEventListener('click', () => resetHost(true));
 loadPhotos();
 </script>
 </body>
